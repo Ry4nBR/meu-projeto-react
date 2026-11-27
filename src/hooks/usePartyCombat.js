@@ -219,6 +219,22 @@ function applySkeletonDamage(health, enemyId, damage) {
   return applyEnemyDamage(health, enemyId, damage);
 }
 
+function getReadyAbilityUsers(timers, members, deltaTime, cooldown) {
+  const readyMembers = [];
+
+  members.forEach((member) => {
+    const elapsed = (timers.current[member.id] || 0) + deltaTime;
+    if (elapsed + 1e-9 >= cooldown) {
+      readyMembers.push(member);
+      timers.current[member.id] = Math.max(0, elapsed - cooldown);
+    } else {
+      timers.current[member.id] = elapsed;
+    }
+  });
+
+  return readyMembers;
+}
+
 export function applyGoldenPaladinAura(health, followers, enemies, deltaTime) {
   return followers.reduce(
     (nextHealth, paladin) =>
@@ -263,12 +279,9 @@ export function usePartyCombat(
   const projectilesRef = useRef([]);
   const shockwavesRef = useRef([]);
   const skeletonsRef = useRef([]);
+  const abilityTimers = useRef({});
   const damageTimer = useRef(0);
   const warriorTimer = useRef(0);
-  const iceWitchTimer = useRef(0);
-  const druidTimer = useRef(0);
-  const windMageTimer = useRef(0);
-  const necromancerTimer = useRef(0);
   const nextProjectileId = useRef(0);
   const nextHealingEffectId = useRef(0);
   const nextShockwaveId = useRef(0);
@@ -405,33 +418,59 @@ export function usePartyCombat(
     }
     damageTimer.current += deltaTime;
     warriorTimer.current += deltaTime;
-    iceWitchTimer.current += deltaTime;
-    druidTimer.current += deltaTime;
-    windMageTimer.current += deltaTime;
-    const necromancer = party.followers.find(
-      ({ id, classType }) =>
-        (id === 'follower-3' || classType === 'necromancer') &&
-        health.followers[id]?.hp !== 0,
+    const livingFollowers = party.followers.filter(
+      ({ id }) => health.followers[id]?.hp !== 0,
     );
-    if (necromancer) {
-      necromancerTimer.current += deltaTime;
-      while (necromancerTimer.current >= NECROMANCER_CONFIG.cooldown) {
-        necromancerTimer.current -= NECROMANCER_CONFIG.cooldown;
-        const skeleton = createSkeleton(
-          `skeleton-${nextSkeletonId.current}`,
-          necromancer,
-        );
-        nextSkeletonId.current += 1;
-        skeletonsRef.current = [...skeletonsRef.current, skeleton];
-        setHealth((currentHealth) => ({
-          ...currentHealth,
-          skeletons: {
-            ...currentHealth.skeletons,
-            [skeleton.id]: { hp: skeleton.hp, maxHp: skeleton.maxHp },
-          },
-        }));
-      }
-    }
+    const readyIceWitches = getReadyAbilityUsers(
+      abilityTimers,
+      livingFollowers.filter(
+        ({ id, classType }) =>
+          id === 'follower-0' || classType === 'ice-witch',
+      ),
+      deltaTime,
+      ICE_WITCH_CONFIG.cooldown,
+    );
+    const readyDruids = getReadyAbilityUsers(
+      abilityTimers,
+      livingFollowers.filter(
+        ({ id, classType }) => id === 'follower-1' || classType === 'druid',
+      ),
+      deltaTime,
+      DRUID_CONFIG.cooldown,
+    );
+    const readyWindMages = getReadyAbilityUsers(
+      abilityTimers,
+      livingFollowers.filter(
+        ({ id, classType }) =>
+          id === 'follower-2' || classType === 'wind-mage',
+      ),
+      deltaTime,
+      WIND_MAGE_CONFIG.cooldown,
+    );
+    const readyNecromancers = getReadyAbilityUsers(
+      abilityTimers,
+      livingFollowers.filter(
+        ({ id, classType }) =>
+          id === 'follower-3' || classType === 'necromancer',
+      ),
+      deltaTime,
+      NECROMANCER_CONFIG.cooldown,
+    );
+    readyNecromancers.forEach((necromancer) => {
+      const skeleton = createSkeleton(
+        `skeleton-${nextSkeletonId.current}`,
+        necromancer,
+      );
+      nextSkeletonId.current += 1;
+      skeletonsRef.current = [...skeletonsRef.current, skeleton];
+      setHealth((currentHealth) => ({
+        ...currentHealth,
+        skeletons: {
+          ...currentHealth.skeletons,
+          [skeleton.id]: { hp: skeleton.hp, maxHp: skeleton.maxHp },
+        },
+      }));
+    });
 
     const activeSkeletons = skeletonsRef.current.filter(
       (skeleton) =>
@@ -465,18 +504,21 @@ export function usePartyCombat(
       }
     });
 
-    const canDamage = damageTimer.current >= DAMAGE_INTERVAL;
-    const canAttack = warriorTimer.current >= WARRIOR_CONFIG.cooldown;
-    const canCast = iceWitchTimer.current >= ICE_WITCH_CONFIG.cooldown;
-    const canHeal = druidTimer.current >= DRUID_CONFIG.cooldown;
-    const canShockwave =
-      windMageTimer.current >= WIND_MAGE_CONFIG.cooldown;
+    const canDamage = damageTimer.current >= DAMAGE_INTERVAL - 1e-9;
+    const canAttack =
+      warriorTimer.current >= WARRIOR_CONFIG.cooldown - 1e-9;
 
     if (canDamage) {
-      damageTimer.current %= DAMAGE_INTERVAL;
+      damageTimer.current = Math.max(
+        0,
+        damageTimer.current - DAMAGE_INTERVAL,
+      );
     }
     if (canAttack) {
-      warriorTimer.current %= WARRIOR_CONFIG.cooldown;
+      warriorTimer.current = Math.max(
+        0,
+        warriorTimer.current - WARRIOR_CONFIG.cooldown,
+      );
       livingEnemies
         .filter(
           (enemy) => isInMeleeArc(party.leader, party.direction, enemy),
@@ -486,16 +528,6 @@ export function usePartyCombat(
           emitFloatingText(enemy.x, enemy.y - 10, `-${WARRIOR_CONFIG.atk}`, '#ffd700');
         });
     }
-    if (canCast) {
-      iceWitchTimer.current %= ICE_WITCH_CONFIG.cooldown;
-    }
-    if (canHeal) {
-      druidTimer.current %= DRUID_CONFIG.cooldown;
-    }
-    if (canShockwave) {
-      windMageTimer.current %= WIND_MAGE_CONFIG.cooldown;
-    }
-
     setHealingEffects((currentEffects) => {
       if (currentEffects.length === 0) {
         return currentEffects;
@@ -509,7 +541,7 @@ export function usePartyCombat(
         .filter((effect) => effect.timeRemaining > 0);
     });
 
-    if (canDamage || canAttack || canHeal) {
+    if (canDamage || canAttack) {
       if (canDamage) {
         const damagedIds = getContactDamageTargets(
           health,
@@ -536,30 +568,34 @@ export function usePartyCombat(
         if (canAttack) {
           nextHealth = applyWarriorAttack(nextHealth, party.leader, enemies, party.direction);
         }
-        if (
-          canHeal &&
-          party.followers.some(
-            ({ id, classType }) =>
-              (id === 'follower-1' || classType === 'druid') &&
-              currentHealth.followers[id]?.hp !== 0,
-          )
-        ) {
-          nextHealth = healMostWounded(nextHealth, party).health;
-        }
         return nextHealth;
       });
     }
 
-    const druid = party.followers.find(
-      ({ id, classType }) =>
-        (id === 'follower-1' || classType === 'druid') &&
-        health.followers[id]?.hp !== 0,
-    );
-    if (canHeal && druid) {
-      const { target } = healMostWounded(health, party);
-      if (target) {
+    let healingHealth = health;
+    const healingTargets = [];
+    readyDruids.forEach(() => {
+      const result = healMostWounded(healingHealth, party);
+      healingHealth = result.health;
+      if (result.target) {
+        healingTargets.push(result.target);
+      }
+    });
+    if (healingTargets.length > 0) {
+      setHealth((currentHealth) =>
+        readyDruids.reduce(
+          (nextHealth) => healMostWounded(nextHealth, party).health,
+          currentHealth,
+        ),
+      );
+      healingTargets.forEach((target) => {
         emitParticles(target.x, target.y, '#38ef7d');
-        emitFloatingText(target.x, target.y - 12, `+${DRUID_CONFIG.healAmount}`, '#38ef7d');
+        emitFloatingText(
+          target.x,
+          target.y - 12,
+          `+${DRUID_CONFIG.healAmount}`,
+          '#38ef7d',
+        );
         setHealingEffects((currentEffects) => [
           ...currentEffects,
           {
@@ -570,27 +606,23 @@ export function usePartyCombat(
           },
         ]);
         nextHealingEffectId.current += 1;
-      }
+      });
     }
 
-    const windMage = party.followers.find(
-      ({ id, classType }) =>
-        (id === 'follower-2' || classType === 'wind-mage') &&
-        health.followers[id]?.hp !== 0,
-    );
-    let launchedShockwave = null;
-    if (canShockwave && windMage) {
-      launchedShockwave = createWindShockwave(
+    const launchedShockwaves = readyWindMages.map((windMage) => {
+      const shockwave = createWindShockwave(
         windMage,
         `wind-shockwave-${nextShockwaveId.current}`,
       );
       nextShockwaveId.current += 1;
-    }
+      return shockwave;
+    });
 
-    if (shockwavesRef.current.length > 0 || launchedShockwave) {
-      const currentShockwaves = launchedShockwave
-        ? [...shockwavesRef.current, launchedShockwave]
-        : shockwavesRef.current;
+    if (shockwavesRef.current.length > 0 || launchedShockwaves.length > 0) {
+      const currentShockwaves = [
+        ...shockwavesRef.current,
+        ...launchedShockwaves,
+      ];
       const hits = [];
       const nextShockwaves = currentShockwaves.flatMap((shockwave) => {
         const result = advanceWindShockwave(
@@ -618,24 +650,23 @@ export function usePartyCombat(
       });
     }
 
-    let launchedProjectile = null;
-    const iceWitch = party.followers.find(
-      ({ id, classType }) =>
-        (id === 'follower-0' || classType === 'ice-witch') &&
-        health.followers[id]?.hp !== 0,
-    );
-    if (canCast && iceWitch) {
-      launchedProjectile = createIceProjectile(iceWitch, livingEnemies);
-      if (launchedProjectile) {
-        launchedProjectile.id = `ice-projectile-${nextProjectileId.current}`;
+    const launchedProjectiles = readyIceWitches
+      .map((iceWitch) => createIceProjectile(iceWitch, livingEnemies))
+      .filter(Boolean)
+      .map((projectile) => {
+        const projectileWithId = {
+          ...projectile,
+          id: `ice-projectile-${nextProjectileId.current}`,
+        };
         nextProjectileId.current += 1;
-      }
-    }
+        return projectileWithId;
+      });
 
-    if (projectilesRef.current.length > 0 || launchedProjectile) {
-      const currentProjectiles = launchedProjectile
-        ? [...projectilesRef.current, launchedProjectile]
-        : projectilesRef.current;
+    if (projectilesRef.current.length > 0 || launchedProjectiles.length > 0) {
+      const currentProjectiles = [
+        ...projectilesRef.current,
+        ...launchedProjectiles,
+      ];
       const hits = [];
       const nextProjectiles = currentProjectiles.flatMap((projectile) => {
         const result = advanceIceProjectile(

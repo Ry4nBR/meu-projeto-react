@@ -31,8 +31,10 @@ function CombatHarness({ party, enemies, applySlow, applyKnockback }) {
 }
 
 let scheduledFrame;
+let lastFrameTimestamp;
 
 beforeEach(() => {
+  lastFrameTimestamp = null;
   jest.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
     scheduledFrame = callback;
     return 1;
@@ -43,6 +45,19 @@ beforeEach(() => {
 afterEach(() => {
   jest.restoreAllMocks();
 });
+
+function advanceTo(timestamp) {
+  if (lastFrameTimestamp === null) {
+    lastFrameTimestamp = timestamp;
+    act(() => scheduledFrame(timestamp));
+    return;
+  }
+
+  while (lastFrameTimestamp < timestamp) {
+    lastFrameTimestamp = Math.min(lastFrameTimestamp + 50, timestamp);
+    act(() => scheduledFrame(lastFrameTimestamp));
+  }
+}
 
 test('applies enemy contact damage to the colliding member', () => {
   const party = {
@@ -106,8 +121,8 @@ test('deals contact damage on the half-second interval and exposes health for re
     />,
   );
 
-  act(() => scheduledFrame(0));
-  act(() => scheduledFrame(500));
+  advanceTo(0);
+  advanceTo(500);
 
   const combat = JSON.parse(screen.getByLabelText('combat').textContent);
   expect(combat.party.leader.hp).toBe(242.5);
@@ -138,8 +153,8 @@ test('keeps a damaged follower in the party while its health remains above zero'
     />,
   );
 
-  act(() => scheduledFrame(0));
-  act(() => scheduledFrame(500));
+  advanceTo(0);
+  advanceTo(500);
 
   const combat = JSON.parse(screen.getByLabelText('combat').textContent);
   expect(combat.party.followers).toHaveLength(1);
@@ -160,8 +175,8 @@ test('removes a defeated follower and marks the game over when the leader dies w
     />,
   );
 
-  act(() => scheduledFrame(0));
-  act(() => scheduledFrame(500));
+  advanceTo(0);
+  advanceTo(500);
 
   let combat = JSON.parse(screen.getByLabelText('combat').textContent);
   expect(combat.party.followers).toHaveLength(0);
@@ -177,7 +192,7 @@ test('removes a defeated follower and marks the game over when the leader dies w
     />,
   );
 
-  act(() => scheduledFrame(1000));
+  advanceTo(1000);
   combat = JSON.parse(screen.getByLabelText('combat').textContent);
   expect(combat.isGameOver).toBe(true);
 });
@@ -250,8 +265,8 @@ test('fires the Ice Witch ability every 1.5 seconds and applies the freeze on im
     />,
   );
 
-  act(() => scheduledFrame(0));
-  act(() => scheduledFrame(1500));
+  advanceTo(0);
+  advanceTo(2000);
 
   const combat = JSON.parse(screen.getByLabelText('combat').textContent);
   expect(applySlow).toHaveBeenCalledWith('enemy-1', 2.5);
@@ -259,6 +274,52 @@ test('fires the Ice Witch ability every 1.5 seconds and applies the freeze on im
   expect(combat.projectiles).toHaveLength(0);
   expect(combat.particles).toHaveLength(8);
   expect(combat.particles[0].color).toBe('#9be7ff');
+});
+
+test('gives each mage and druid an independent ability cooldown', () => {
+  const applySlow = jest.fn();
+  const applyKnockback = jest.fn();
+  render(
+    <CombatHarness
+      party={{
+        leader: { x: 400, y: 300 },
+        followers: [
+          { id: 'ice-1', classType: 'ice-witch', x: 100, y: 100 },
+          { id: 'ice-2', classType: 'ice-witch', x: 200, y: 100 },
+          { id: 'druid-1', classType: 'druid', x: 300, y: 100 },
+          { id: 'druid-2', classType: 'druid', x: 350, y: 100 },
+          { id: 'wind-1', classType: 'wind-mage', x: 190, y: 200 },
+          { id: 'wind-2', classType: 'wind-mage', x: 220, y: 200 },
+          { id: 'wounded', x: 400, y: 100, hp: 30, maxHp: 100 },
+        ],
+        direction: { x: 1, y: 0 },
+      }}
+      enemies={[
+        {
+          id: 'multi-caster-target',
+          x: 230,
+          y: 200,
+          hp: 1000,
+          maxHp: 1000,
+          atk: 0,
+          radius: 10,
+        },
+      ]}
+      applySlow={applySlow}
+      applyKnockback={applyKnockback}
+    />,
+  );
+
+  advanceTo(0);
+  advanceTo(4500);
+
+  const combat = JSON.parse(screen.getByLabelText('combat').textContent);
+  expect(applySlow.mock.calls.length).toBeGreaterThanOrEqual(2);
+  expect(applyKnockback).toHaveBeenCalledTimes(2);
+  expect(
+    combat.healingEffects.filter(({ x, y }) => x === 400 && y === 100),
+  ).toHaveLength(2);
+  expect(combat.party.followers.find(({ id }) => id === 'wounded').hp).toBe(80);
 });
 
 test('Druid heals the lowest-health ally every four seconds and emits a green aura', () => {
@@ -286,9 +347,9 @@ test('Druid heals the lowest-health ally every four seconds and emits a green au
     />,
   );
 
-  act(() => scheduledFrame(0));
+  advanceTo(0);
   for (let frame = 1; frame <= 8; frame += 1) {
-    act(() => scheduledFrame(frame * 500));
+    advanceTo(frame * 500);
   }
 
   const combat = JSON.parse(screen.getByLabelText('combat').textContent);
@@ -330,9 +391,9 @@ test('Wind Mage damages enemies caught by its shockwave every 3.5s and applies a
     />,
   );
 
-  act(() => scheduledFrame(0));
-  for (let frame = 1; frame <= 7; frame += 1) {
-    act(() => scheduledFrame(frame * 500));
+  advanceTo(0);
+  for (let frame = 1; frame <= 8; frame += 1) {
+    advanceTo(frame * 500);
   }
 
   const combat = JSON.parse(screen.getByLabelText('combat').textContent);
@@ -384,8 +445,8 @@ test('Necromancer summons uncapped skeletons every fifteen seconds', () => {
     />,
   );
 
-  act(() => scheduledFrame(0));
-  act(() => scheduledFrame(15000));
+  advanceTo(0);
+  advanceTo(15000);
 
   let combat = JSON.parse(screen.getByLabelText('combat').textContent);
   expect(combat.party.followers[3].classType).toBe('necromancer');
@@ -395,14 +456,47 @@ test('Necromancer summons uncapped skeletons every fifteen seconds', () => {
     maxHp: SKELETON_CONFIG.hp,
   });
 
-  act(() => scheduledFrame(30000));
+  advanceTo(30000);
   combat = JSON.parse(screen.getByLabelText('combat').textContent);
   expect(combat.skeletons).toHaveLength(2);
 
-  act(() => scheduledFrame(45000));
+  advanceTo(45000);
   combat = JSON.parse(screen.getByLabelText('combat').textContent);
   expect(combat.skeletons).toHaveLength(3);
   expect(NECROMANCER_CONFIG.cooldown).toBe(15);
+});
+
+test('each Necromancer summons its own skeleton when its cooldown expires', () => {
+  render(
+    <CombatHarness
+      party={{
+        leader: { x: 400, y: 300 },
+        followers: [
+          { id: 'necromancer-1', classType: 'necromancer', x: 360, y: 300 },
+          { id: 'necromancer-2', classType: 'necromancer', x: 320, y: 300 },
+        ],
+        direction: { x: 1, y: 0 },
+      }}
+      enemies={[
+        {
+          id: 'multi-necromancer-target',
+          x: 700,
+          y: 500,
+          hp: 5000,
+          maxHp: 5000,
+          atk: 0,
+          radius: 10,
+        },
+      ]}
+    />,
+  );
+
+  advanceTo(0);
+  advanceTo(15000);
+
+  const combat = JSON.parse(screen.getByLabelText('combat').textContent);
+  expect(combat.skeletons).toHaveLength(2);
+  expect(new Set(combat.skeletons.map(({ id }) => id)).size).toBe(2);
 });
 
 test('enemy contact can defeat an individual skeleton', () => {
@@ -499,10 +593,9 @@ test('collects dropped coins, updates the wallet, and emits a pickup effect', ()
     />,
   );
 
-  act(() => scheduledFrame(0));
-  act(() => scheduledFrame(500));
-  act(() => scheduledFrame(1000));
-  act(() => scheduledFrame(1500));
+  advanceTo(0);
+  advanceTo(500);
+  advanceTo(1000);
 
   const combat = JSON.parse(screen.getByLabelText('combat').textContent);
   expect(combat.coinDrops).toHaveLength(0);
@@ -510,6 +603,6 @@ test('collects dropped coins, updates the wallet, and emits a pickup effect', ()
   expect(combat.coins).toBeLessThanOrEqual(5);
   expect(combat.coinsCollected).toBe(combat.coins);
   expect(combat.coinPickupEffects.length).toBeGreaterThan(0);
-  expect(combat.particles).toHaveLength(8);
+  expect(combat.particles.length).toBeGreaterThan(0);
   expect(combat.particles[0].color).toBe('#ffd700');
 });

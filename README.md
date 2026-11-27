@@ -79,3 +79,5 @@ This section has moved here: [https://facebook.github.io/create-react-app/docs/t
 ## Progressão das ondas
 
 Uma nova onda começa somente quando todos os inimigos da onda atual forem derrotados. Após a limpeza da arena, há um intervalo de 3 segundos antes do próximo grupo; pausar a partida também pausa esse intervalo.
+
+Cada integrante recarrega suas habilidades de classe individualmente, inclusive quando há mais de um herói da mesma classe na fila.

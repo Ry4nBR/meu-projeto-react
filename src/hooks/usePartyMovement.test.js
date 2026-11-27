@@ -19,9 +19,11 @@ function PartyHarness() {
 
 let scheduledFrame;
 let nextFrameId;
+let lastFrameTimestamp;
 
 beforeEach(() => {
   nextFrameId = 0;
+  lastFrameTimestamp = null;
   jest.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
     scheduledFrame = callback;
     nextFrameId += 1;
@@ -34,15 +36,23 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-function stepFrame(timestamp) {
-  const frame = scheduledFrame;
-  act(() => frame(timestamp));
+function advanceTo(timestamp) {
+  if (lastFrameTimestamp === null) {
+    lastFrameTimestamp = timestamp;
+    act(() => scheduledFrame(timestamp));
+    return;
+  }
+
+  while (lastFrameTimestamp < timestamp) {
+    lastFrameTimestamp = Math.min(lastFrameTimestamp + 50, timestamp);
+    act(() => scheduledFrame(lastFrameTimestamp));
+  }
 }
 
 test('moves the leader at constant speed and follows its position history at fixed spacing', () => {
   render(<PartyHarness />);
-  stepFrame(0);
-  stepFrame(1000);
+  advanceTo(0);
+  advanceTo(1000);
 
   const party = JSON.parse(screen.getByLabelText('party').textContent);
 
@@ -58,10 +68,10 @@ test('moves the leader at constant speed and follows its position history at fix
 
 test('records turns in the position history for followers to trace', () => {
   render(<PartyHarness />);
-  stepFrame(0);
-  stepFrame(1000);
+  advanceTo(0);
+  advanceTo(1000);
   fireEvent.keyDown(window, { key: 'ArrowDown' });
-  stepFrame(2000);
+  advanceTo(2000);
 
   const party = JSON.parse(screen.getByLabelText('party').textContent);
 
@@ -90,12 +100,12 @@ test('uses fixed distance offsets and keeps the party on the same path through t
   ).toEqual({ x: 50, y: 25 });
 
   render(<PartyHarness />);
-  stepFrame(0);
-  stepFrame(333);
-  stepFrame(666);
+  advanceTo(0);
+  advanceTo(333);
+  advanceTo(666);
   fireEvent.keyDown(window, { key: 'ArrowDown' });
-  stepFrame(999);
-  stepFrame(1332);
+  advanceTo(999);
+  advanceTo(1332);
 
   const party = JSON.parse(screen.getByLabelText('party').textContent);
 

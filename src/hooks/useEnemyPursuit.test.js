@@ -7,8 +7,10 @@ function EnemyHarness({ party }) {
 }
 
 let scheduledFrame;
+let lastFrameTimestamp;
 
 beforeEach(() => {
+  lastFrameTimestamp = null;
   jest.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
     scheduledFrame = callback;
     return 1;
@@ -19,6 +21,19 @@ beforeEach(() => {
 afterEach(() => {
   jest.restoreAllMocks();
 });
+
+function advanceTo(timestamp) {
+  if (lastFrameTimestamp === null) {
+    lastFrameTimestamp = timestamp;
+    act(() => scheduledFrame(timestamp));
+    return;
+  }
+
+  while (lastFrameTimestamp < timestamp) {
+    lastFrameTimestamp = Math.min(lastFrameTimestamp + 50, timestamp);
+    act(() => scheduledFrame(lastFrameTimestamp));
+  }
+}
 
 test('spawns three enemies on the canvas edges and pursues the nearest party member', () => {
   const party = {
@@ -31,8 +46,8 @@ test('spawns three enemies on the canvas edges and pursues the nearest party mem
   expect(initialEnemies).toHaveLength(3);
   expect(initialEnemies.every((enemy) => enemy.speed === 45)).toBe(true);
 
-  act(() => scheduledFrame(0));
-  act(() => scheduledFrame(1000));
+  advanceTo(0);
+  advanceTo(1000);
 
   const movedEnemies = JSON.parse(screen.getByLabelText('enemies').textContent);
   const distanceToNearestMember = Math.hypot(360, 300);

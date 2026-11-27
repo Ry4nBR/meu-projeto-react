@@ -7,8 +7,10 @@ function RecruitHarness({ party, onRecruit, maxPartySlots = 7, wave = 1 }) {
 }
 
 let scheduledFrame;
+let lastFrameTimestamp;
 
 beforeEach(() => {
+  lastFrameTimestamp = null;
   jest.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
     scheduledFrame = callback;
     return 1;
@@ -17,6 +19,19 @@ beforeEach(() => {
 });
 
 afterEach(() => jest.restoreAllMocks());
+
+function advanceTo(timestamp) {
+  if (lastFrameTimestamp === null) {
+    lastFrameTimestamp = timestamp;
+    act(() => scheduledFrame(timestamp));
+    return;
+  }
+
+  while (lastFrameTimestamp < timestamp) {
+    lastFrameTimestamp = Math.min(lastFrameTimestamp + 50, timestamp);
+    act(() => scheduledFrame(lastFrameTimestamp));
+  }
+}
 
 test('spawns a recruit every twenty seconds', () => {
   jest.spyOn(Math, 'random').mockReturnValue(0.9);
@@ -28,8 +43,8 @@ test('spawns a recruit every twenty seconds', () => {
     />,
   );
 
-  act(() => scheduledFrame(0));
-  act(() => scheduledFrame(20000));
+  advanceTo(0);
+  advanceTo(20000);
 
   expect(JSON.parse(screen.getByLabelText('recruits').textContent)).toHaveLength(1);
 });
@@ -45,7 +60,7 @@ test('can spawn a golden paladin once when a new wave begins', () => {
     />,
   );
 
-  act(() => scheduledFrame(0));
+  advanceTo(0);
   expect(JSON.parse(screen.getByLabelText('recruits').textContent)).toHaveLength(1);
 
   rerender(
@@ -55,7 +70,7 @@ test('can spawn a golden paladin once when a new wave begins', () => {
       wave={2}
     />,
   );
-  act(() => scheduledFrame(16.7));
+  advanceTo(16.7);
 
   expect(JSON.parse(screen.getByLabelText('recruits').textContent)).toHaveLength(2);
 });
@@ -70,8 +85,8 @@ test('recruits a hero on contact and notifies the party roster', () => {
     />,
   );
 
-  act(() => scheduledFrame(0));
-  act(() => scheduledFrame(20000));
+  advanceTo(0);
+  advanceTo(20000);
 
   const recruit = JSON.parse(screen.getByLabelText('recruits').textContent)[0];
   rerender(
@@ -83,7 +98,7 @@ test('recruits a hero on contact and notifies the party roster', () => {
       onRecruit={onRecruit}
     />,
   );
-  act(() => scheduledFrame(20016.7));
+  advanceTo(20016.7);
 
   expect(onRecruit).toHaveBeenCalledWith(
     expect.objectContaining({ id: recruit.id, classType: recruit.classType }),
