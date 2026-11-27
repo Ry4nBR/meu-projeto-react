@@ -9,6 +9,97 @@ const ENEMY_RADIUS = 10;
 const DIRECTION_LENGTH = 24;
 const HEALTH_BAR_WIDTH = 28;
 const HEALTH_BAR_HEIGHT = 4;
+const SPRITE_SIZE = 32;
+const SKELETON_SPRITE_SIZE = 24;
+const SPRITE_DIRECTION_ROWS = {
+  down: 0,
+  left: 1,
+  right: 2,
+  up: 3,
+};
+const HERO_SPRITES = {
+  warrior: 'warrior',
+  'ice-witch': 'iceWitch',
+  druid: 'druid',
+  'wind-mage': 'windMage',
+  necromancer: 'necromancer',
+  'golden-paladin': 'goldenPaladin',
+};
+
+function getDirectionRow(direction = { x: 0, y: 1 }) {
+  if (Math.abs(direction.x) > Math.abs(direction.y)) {
+    return direction.x < 0
+      ? SPRITE_DIRECTION_ROWS.left
+      : SPRITE_DIRECTION_ROWS.right;
+  }
+  return direction.y < 0
+    ? SPRITE_DIRECTION_ROWS.up
+    : SPRITE_DIRECTION_ROWS.down;
+}
+
+function drawSprite(
+  context,
+  spriteSheet,
+  entity,
+  direction,
+  size = SPRITE_SIZE,
+) {
+  if (!spriteSheet || !spriteSheet.width || !spriteSheet.height) {
+    return false;
+  }
+
+  const columns = 4;
+  const rows = 4;
+  const frameWidth = spriteSheet.width / columns;
+  const frameHeight = spriteSheet.height / rows;
+  const frame = Math.floor(Date.now() / 160) % columns;
+  const row = getDirectionRow(direction);
+
+  const previousSmoothing = context.imageSmoothingEnabled;
+  context.imageSmoothingEnabled = false;
+  context.drawImage(
+    spriteSheet,
+    frame * frameWidth,
+    row * frameHeight,
+    frameWidth,
+    frameHeight,
+    entity.x - size / 2,
+    entity.y - size / 2,
+    size,
+    size,
+  );
+  context.imageSmoothingEnabled = previousSmoothing;
+  return true;
+}
+
+function getEnemySprite(enemy, sprites) {
+  const explicitType = enemy.type || enemy.classType;
+  if (explicitType === 'skeleton') {
+    return sprites.skeleton || sprites.enemy;
+  }
+
+  const numericId = String(enemy.id || '').match(/(\d+)$/);
+  const useSkeletonSprite = numericId && Number(numericId[1]) % 2 === 0;
+  return useSkeletonSprite
+    ? sprites.skeleton || sprites.enemy
+    : sprites.enemy || sprites.skeleton;
+}
+
+function getRecruitSprite(recruit, sprites) {
+  return sprites[HERO_SPRITES[recruit.classType]];
+}
+
+function getEnemyDirection(enemy, party) {
+  const targets = [party.leader, ...party.followers];
+  const target = targets.reduce((nearest, candidate) => {
+    const distance = Math.hypot(candidate.x - enemy.x, candidate.y - enemy.y);
+    return distance < nearest.distance
+      ? { member: candidate, distance }
+      : nearest;
+  }, { member: party.leader, distance: Infinity }).member;
+
+  return { x: target.x - enemy.x, y: target.y - enemy.y };
+}
 
 function drawLeaderCrown(context, x, y, radius) {
   context.fillStyle = '#fff2a8';
@@ -100,11 +191,12 @@ export function drawParty(
   recruits = [],
   particles = [],
   floatingTexts = [],
+  assets = {},
 ) {
   context.clearRect(0, 0, width, height);
-  drawArenaBorder(context, width, height);
+  drawArenaBorder(context, width, height, assets.background);
 
-  party.followers.forEach((follower) => {
+  party.followers.forEach((follower, index) => {
     if (follower.classType === 'golden-paladin') {
       context.globalAlpha = 0.28;
       context.fillStyle = '#ffd700';
@@ -126,12 +218,32 @@ export function drawParty(
       Math.floor(follower.hitRemaining * 20) % 2 === 0
         ? 0.35
         : 1;
-    context.fillStyle = follower.color || FOLLOWER_COLOR;
-    context.beginPath();
-    context.arc(follower.x, follower.y, FOLLOWER_RADIUS, 0, Math.PI * 2);
-    context.fill();
+    const previousMember =
+      index === 0 ? party.leader : party.followers[index - 1];
+    const followerDirection = {
+      x: previousMember.x - follower.x,
+      y: previousMember.y - follower.y,
+    };
+    const followerSprite = assets[HERO_SPRITES[follower.classType]];
+    if (
+      !drawSprite(
+        context,
+        followerSprite,
+        follower,
+        followerDirection,
+      )
+    ) {
+      context.fillStyle = follower.color || FOLLOWER_COLOR;
+      context.beginPath();
+      context.arc(follower.x, follower.y, FOLLOWER_RADIUS, 0, Math.PI * 2);
+      context.fill();
+      drawFollowerAccessories(
+        context,
+        follower,
+        follower.radius || FOLLOWER_RADIUS,
+      );
+    }
     context.shadowBlur = 0;
-    drawFollowerAccessories(context, follower, follower.radius || FOLLOWER_RADIUS);
     drawHealthBar(context, follower, follower.radius || FOLLOWER_RADIUS);
   });
 
@@ -140,16 +252,18 @@ export function drawParty(
     Math.floor(party.leader.hitRemaining * 20) % 2 === 0
       ? 0.35
       : 1;
-  context.fillStyle = LEADER_COLOR;
-  context.beginPath();
-  context.arc(
-    party.leader.x,
-    party.leader.y,
-    LEADER_RADIUS,
-    0,
-    Math.PI * 2,
-  );
-  context.fill();
+  if (!drawSprite(context, assets.warrior, party.leader, party.direction)) {
+    context.fillStyle = LEADER_COLOR;
+    context.beginPath();
+    context.arc(
+      party.leader.x,
+      party.leader.y,
+      LEADER_RADIUS,
+      0,
+      Math.PI * 2,
+    );
+    context.fill();
+  }
   drawLeaderCrown(context, party.leader.x, party.leader.y, LEADER_RADIUS);
   drawHealthBar(context, party.leader, LEADER_RADIUS);
   context.fillStyle = LEADER_COLOR;
@@ -165,10 +279,20 @@ export function drawParty(
   context.stroke();
 
   enemies.forEach((enemy) => {
-    context.fillStyle = enemy.slowRemaining > 0 ? '#78d9ff' : '#d9534f';
-    context.beginPath();
-    context.arc(enemy.x, enemy.y, ENEMY_RADIUS, 0, Math.PI * 2);
-    context.fill();
+    const enemySprite = getEnemySprite(enemy, assets);
+    if (
+      !drawSprite(
+        context,
+        enemySprite,
+        enemy,
+        getEnemyDirection(enemy, party),
+      )
+    ) {
+      context.fillStyle = enemy.slowRemaining > 0 ? '#78d9ff' : '#d9534f';
+      context.beginPath();
+      context.arc(enemy.x, enemy.y, ENEMY_RADIUS, 0, Math.PI * 2);
+      context.fill();
+    }
     drawHealthBar(context, enemy, ENEMY_RADIUS);
   });
 
@@ -215,17 +339,39 @@ export function drawParty(
       Math.floor(skeleton.hitRemaining * 20) % 2 === 0
         ? 0.35
         : 1;
-    context.fillStyle = '#d8c6ff';
-    context.beginPath();
-    context.arc(
-      skeleton.x,
-      skeleton.y,
-      skeleton.radius || 7,
-      0,
-      Math.PI * 2,
-    );
-    context.fill();
-    drawSkeletonDetails(context, skeleton);
+    if (
+      drawSprite(
+        context,
+        assets.skeleton,
+        skeleton,
+        getEnemyDirection(skeleton, { ...party, followers: enemies }),
+        SKELETON_SPRITE_SIZE,
+      )
+    ) {
+      context.strokeStyle = '#38ef7d';
+      context.lineWidth = 1;
+      context.beginPath();
+      context.arc(
+        skeleton.x,
+        skeleton.y,
+        (skeleton.radius || 7) + 3,
+        0,
+        Math.PI * 2,
+      );
+      context.stroke();
+    } else {
+      context.fillStyle = '#d8c6ff';
+      context.beginPath();
+      context.arc(
+        skeleton.x,
+        skeleton.y,
+        skeleton.radius || 7,
+        0,
+        Math.PI * 2,
+      );
+      context.fill();
+      drawSkeletonDetails(context, skeleton);
+    }
     drawHealthBar(context, skeleton, skeleton.radius || 7);
   });
 
@@ -253,7 +399,6 @@ export function drawParty(
   });
 
   recruits.forEach((recruit) => {
-    context.fillStyle = recruit.color || '#ffffff';
     if (recruit.isRare) {
       context.shadowColor = '#fff2a8';
       context.shadowBlur = 22;
@@ -263,9 +408,13 @@ export function drawParty(
       context.arc(recruit.x, recruit.y, (recruit.radius || 11) + 4, 0, Math.PI * 2);
       context.stroke();
     }
-    context.beginPath();
-    context.arc(recruit.x, recruit.y, recruit.radius || 11, 0, Math.PI * 2);
-    context.fill();
+    const recruitSprite = getRecruitSprite(recruit, assets);
+    if (!drawSprite(context, recruitSprite, recruit, { x: 0, y: 1 })) {
+      context.fillStyle = recruit.color || '#ffffff';
+      context.beginPath();
+      context.arc(recruit.x, recruit.y, recruit.radius || 11, 0, Math.PI * 2);
+      context.fill();
+    }
     context.shadowBlur = 0;
     context.fillStyle = '#ffffff';
     context.font = '10px sans-serif';

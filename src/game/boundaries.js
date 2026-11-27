@@ -9,17 +9,36 @@ export function hasCanvasBoundaryCollision(position, width, height) {
   );
 }
 
-export function drawArenaBorder(context, width, height) {
-  context.fillStyle = '#2a1f1a';
-  context.fillRect(0, 0, width, height);
+export function drawArenaBorder(context, width, height, background) {
+  if (background) {
+    context.drawImage(background, 0, 0, width, height);
+    context.fillStyle = '#2a1f1a';
+    context.fillRect(0, 0, width, ARENA_PADDING);
+    context.fillRect(0, height - ARENA_PADDING, width, ARENA_PADDING);
+    context.fillRect(
+      0,
+      ARENA_PADDING,
+      ARENA_PADDING,
+      height - ARENA_PADDING * 2,
+    );
+    context.fillRect(
+      width - ARENA_PADDING,
+      ARENA_PADDING,
+      ARENA_PADDING,
+      height - ARENA_PADDING * 2,
+    );
+  } else {
+    context.fillStyle = '#2a1f1a';
+    context.fillRect(0, 0, width, height);
 
-  context.fillStyle = '#1a1a2e';
-  context.fillRect(
-    ARENA_PADDING,
-    ARENA_PADDING,
-    width - ARENA_PADDING * 2,
-    height - ARENA_PADDING * 2,
-  );
+    context.fillStyle = '#1a1a2e';
+    context.fillRect(
+      ARENA_PADDING,
+      ARENA_PADDING,
+      width - ARENA_PADDING * 2,
+      height - ARENA_PADDING * 2,
+    );
+  }
 
   context.strokeStyle = '#ff4444';
   context.lineWidth = 2;

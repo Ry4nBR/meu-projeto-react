@@ -106,6 +106,23 @@ body {
   box-shadow: 0 12px 36px rgba(0, 0, 0, 0.8), 0 0 20px rgba(102, 252, 241, 0.1);
 }
 
+.asset-load-error {
+  position: absolute;
+  right: 16px;
+  bottom: 8px;
+  left: 16px;
+  z-index: 20;
+  margin: 0 auto;
+  max-width: 760px;
+  padding: 8px 12px;
+  border: 1px solid #e74c3c;
+  border-radius: 6px;
+  background: rgba(14, 17, 24, 0.96);
+  color: #ffb4ad;
+  font-size: 12px;
+  text-align: center;
+}
+
 /* PAINEL LATERAL DA FILA (PARTY INSPECTOR) */
 .party-inspector {
   width: 250px;

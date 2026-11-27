@@ -10,6 +10,7 @@ function createContext() {
     lineTo: jest.fn(),
     moveTo: jest.fn(),
     stroke: jest.fn(),
+    drawImage: jest.fn(),
     strokeRect: jest.fn(),
     fillStyle: '',
     strokeStyle: '',
@@ -299,4 +300,46 @@ test('draws leader crown and chibi accessories on followers and skeletons', () =
   ]);
 
   expect(context.fillRect).toHaveBeenCalled();
+});
+
+test('draws the selected leader sprite frame and arena background', () => {
+  const context = createContext();
+  const background = { width: 1200, height: 896 };
+  const warrior = { width: 1024, height: 1024 };
+  const party = {
+    leader: { x: 100, y: 120 },
+    followers: [],
+    direction: { x: -1, y: 0 },
+  };
+
+  drawParty(
+    context,
+    party,
+    800,
+    600,
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    { background, warrior },
+  );
+
+  expect(context.drawImage).toHaveBeenCalledWith(
+    background,
+    0,
+    0,
+    800,
+    600,
+  );
+  expect(
+    context.drawImage.mock.calls.some(
+      ([image, , sourceY]) => image === warrior && sourceY === 256,
+    ),
+  ).toBe(true);
 });

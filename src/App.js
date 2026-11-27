@@ -14,8 +14,9 @@ import GameOverScreen from './components/GameOverScreen';
 import PartyInspector from './components/PartyInspector';
 import ClassGuideModal from './components/ClassGuideModal';
 import { hasCanvasBoundaryCollision } from './game/boundaries';
+import { loadGameAssets } from './game/assets';
 
-function GameSession({ onRestart }) {
+function GameSession({ onRestart, assets, assetErrors }) {
   const canvasRef = useRef(null);
   const [followerIds, setFollowerIds] = useState([
     'follower-0',
@@ -184,8 +185,9 @@ function GameSession({ onRestart }) {
       recruits,
       combat.particles,
       combat.floatingTexts,
+      assets,
     );
-  }, [combat, recruits]);
+  }, [assets, combat, recruits]);
 
   return (
     <main className="App">
@@ -234,6 +236,12 @@ function GameSession({ onRestart }) {
         data-recruit-count={recruits.length}
         aria-label="Área do jogo"
       />
+      {assetErrors.length > 0 && (
+        <p className="asset-load-error" role="status">
+          Algumas imagens não puderam ser carregadas. O jogo está usando os
+          desenhos de reserva. {assetErrors.join(' ')}
+        </p>
+      )}
 
       <PartyInspector
         leader={combat.party.leader}
@@ -297,10 +305,39 @@ function GameSession({ onRestart }) {
 
 function App() {
   const [gameRun, setGameRun] = useState(0);
+  const [gameAssetState, setGameAssetState] = useState({
+    assets: {},
+    errors: [],
+  });
+
+  useEffect(() => {
+    let isMounted = true;
+
+    loadGameAssets()
+      .then((result) => {
+        if (isMounted) {
+          setGameAssetState(result);
+        }
+      })
+      .catch((error) => {
+        if (isMounted) {
+          setGameAssetState({
+            assets: {},
+            errors: [error.message],
+          });
+        }
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   return (
     <GameSession
       key={gameRun}
+      assets={gameAssetState.assets}
+      assetErrors={gameAssetState.errors}
       onRestart={() => setGameRun((currentRun) => currentRun + 1)}
     />
   );

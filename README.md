@@ -68,3 +68,10 @@ This section has moved here: [https://facebook.github.io/create-react-app/docs/d
 ### `npm run build` fails to minify
 
 This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+
+## Ativos visuais
+
+- Spritesheets 4×4 dos heróis e inimigos: `public/assets/sprites/heroes/` e `public/assets/sprites/enemies/`.
+- Mapa da arena: `public/assets/maps/arena_masmorra.jfif`, escalado para o Canvas 800×600.
+- Cada linha da spritesheet representa uma direção (baixo, esquerda, direita e cima); as colunas são os quadros da animação.
+- O carregador remove o fundo quadriculado das imagens JFIF ao iniciar. Se substituir os arquivos, mantenha a grade 4×4 e o fundo quadriculado ou ajuste `src/game/assets.js`.
