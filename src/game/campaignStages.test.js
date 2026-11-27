@@ -56,7 +56,7 @@ test('registers sprite paths for every configured enemy and boss', () => {
   CAMPAIGN_STAGES.forEach(({ id }) => {
     getCampaignStageEnemyTypes(id).forEach((type) => {
       expect(ENEMY_CATALOG[type].spritePath).toMatch(
-        /^\/assets\/sprites\/enemies\/.+\.jfif$/,
+        /^\/assets\/sprites\/enemies\/.+\.png$/,
       );
     });
   });

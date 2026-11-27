@@ -238,7 +238,10 @@ export async function loadGameAssets(stageId = DEFAULT_CAMPAIGN_STAGE_ID) {
         const image = await loadImage(path);
         return {
           name,
-          asset: name === 'background' ? image : prepareSpriteSheet(image),
+          asset:
+            name === 'background' || path.toLowerCase().endsWith('.png')
+              ? image
+              : prepareSpriteSheet(image),
           error: null,
         };
       } catch (error) {

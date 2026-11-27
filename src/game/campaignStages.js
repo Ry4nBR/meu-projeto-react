@@ -4,35 +4,35 @@ export const CAMPAIGN_WAVE_COUNT = 3;
 export const ENEMY_CATALOG = {
   default: {
     name: 'Inimigo padrão',
-    spritePath: '/assets/sprites/enemies/inimigo_padrao.jfif',
+    spritePath: '/assets/sprites/enemies/inimigo_padrao.png',
   },
   skeleton: {
     name: 'Esqueleto',
-    spritePath: '/assets/sprites/enemies/esqueleto_inimigo.jfif',
+    spritePath: '/assets/sprites/enemies/esqueleto_inimigo.png',
   },
   satanas: {
     name: 'Satanás',
-    spritePath: '/assets/sprites/enemies/inimigo_satanas.jfif',
+    spritePath: '/assets/sprites/enemies/inimigo_satanas.png',
   },
   goblin: {
     name: 'Goblin',
-    spritePath: '/assets/sprites/enemies/inimigo_goblin.jfif',
+    spritePath: '/assets/sprites/enemies/inimigo_goblin.png',
   },
   'stone-brute': {
     name: 'Brutamontes de Pedra',
-    spritePath: '/assets/sprites/enemies/inimigo_brutamontes_pedra.jfif',
+    spritePath: '/assets/sprites/enemies/inimigo_brutamontes_pedra.png',
   },
   'elf-warrior': {
     name: 'Elfo guerreiro',
-    spritePath: '/assets/sprites/enemies/inimigo_elfo_guerreiro.jfif',
+    spritePath: '/assets/sprites/enemies/inimigo_elfo_guerreiro.png',
   },
   dwarf: {
     name: 'Anão',
-    spritePath: '/assets/sprites/enemies/inimigo_anao.jfif',
+    spritePath: '/assets/sprites/enemies/inimigo_anao.png',
   },
   'dark-elf': {
     name: 'Elfo negro',
-    spritePath: '/assets/sprites/enemies/inimigo_elfo_negro.jfif',
+    spritePath: '/assets/sprites/enemies/inimigo_elfo_negro.png',
   },
 };
 

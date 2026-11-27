@@ -5,8 +5,8 @@ test('uses the selected stage map and enemy sprite paths', () => {
 
   expect(paths.background).toBe('/assets/maps/arena_floresta.jfif');
   expect(paths.enemySprites).toEqual({
-    goblin: '/assets/sprites/enemies/inimigo_goblin.jfif',
-    'stone-brute': '/assets/sprites/enemies/inimigo_brutamontes_pedra.jfif',
+    goblin: '/assets/sprites/enemies/inimigo_goblin.png',
+    'stone-brute': '/assets/sprites/enemies/inimigo_brutamontes_pedra.png',
   });
 });
 
