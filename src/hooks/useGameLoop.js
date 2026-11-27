@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 
 const FRAME_DURATION = 1000 / 60;
+const MAX_DELTA_TIME = 0.05;
 
 export function useGameLoop(onFrame, enabled = true) {
   const onFrameRef = useRef(onFrame);
@@ -28,7 +29,7 @@ export function useGameLoop(onFrame, enabled = true) {
 
         if (elapsed >= FRAME_DURATION) {
           lastFrameTimestamp = timestamp;
-          onFrameRef.current(elapsed / 1000);
+          onFrameRef.current(Math.min(elapsed / 1000, MAX_DELTA_TIME));
         }
       }
 

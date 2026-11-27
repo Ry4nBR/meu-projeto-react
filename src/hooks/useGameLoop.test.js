@@ -33,6 +33,26 @@ test('runs at up to 60 FPS and passes deltaTime in seconds', () => {
   jest.restoreAllMocks();
 });
 
+test('caps elapsed time after a long inactive frame', () => {
+  let frameCallback;
+  jest
+    .spyOn(window, 'requestAnimationFrame')
+    .mockImplementation((callback) => {
+      frameCallback = callback;
+      return 1;
+    });
+
+  const onFrame = jest.fn();
+  const { unmount } = render(<GameLoopHarness onFrame={onFrame} />);
+
+  act(() => frameCallback(0));
+  act(() => frameCallback(10000));
+
+  expect(onFrame).toHaveBeenLastCalledWith(0.05);
+  unmount();
+  jest.restoreAllMocks();
+});
+
 test('cancels the scheduled animation frame on unmount', () => {
   let frameCallback;
   jest
