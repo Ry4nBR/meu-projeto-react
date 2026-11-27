@@ -33,6 +33,7 @@ export const ENEMY_CATALOG = {
   'dark-elf': {
     name: 'Elfo negro',
     spritePath: '/assets/sprites/enemies/inimigo_elfo_negro.png',
+    directionRows: { down: 0, left: 2, right: 1, up: 3 },
   },
 };
 

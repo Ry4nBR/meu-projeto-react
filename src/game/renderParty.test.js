@@ -1,4 +1,5 @@
 import { drawParty } from './renderParty';
+import { ENEMY_CATALOG } from './campaignStages';
 
 function createContext() {
   return {
@@ -382,6 +383,58 @@ test('renders explicitly typed enemies with their registered stage sprites', () 
     context.drawImage.mock.calls.some(([image]) => image === unrelatedSprite),
   ).toBe(false);
 });
+
+test.each(Object.keys(ENEMY_CATALOG))(
+  'renders all four directions from the correct frames for %s',
+  (type) => {
+    const sprite = { width: 1024, height: 1024 };
+    const expectedRows =
+      ENEMY_CATALOG[type].directionRows || {
+        down: 0,
+        left: 1,
+        right: 2,
+        up: 3,
+      };
+    const directions = {
+      down: { x: 0, y: 1 },
+      left: { x: -1, y: 0 },
+      right: { x: 1, y: 0 },
+      up: { x: 0, y: -1 },
+    };
+
+    Object.entries(directions).forEach(([direction, vector]) => {
+      const context = createContext();
+      const party = {
+        leader: { x: 100 + vector.x * 100, y: 100 + vector.y * 100 },
+        followers: [],
+        direction: { x: 0, y: 1 },
+      };
+
+      drawParty(
+        context,
+        party,
+        800,
+        600,
+        [{ id: `test-${type}`, type, x: 100, y: 100 }],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        { enemySprites: { [type]: sprite } },
+      );
+
+      const enemyDraw = context.drawImage.mock.calls.find(
+        ([image]) => image === sprite,
+      );
+      expect(enemyDraw[2]).toBe(expectedRows[direction] * 256);
+    });
+  },
+);
 
 test('renders a boss with a larger sprite, name, and health bar', () => {
   const context = createContext();

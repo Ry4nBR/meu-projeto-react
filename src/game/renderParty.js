@@ -1,5 +1,6 @@
 import { PARTICLE_LIFETIME } from './particles';
 import { drawArenaBorder } from './boundaries';
+import { ENEMY_CATALOG } from './campaignStages';
 
 const LEADER_COLOR = '#ffd700';
 const FOLLOWER_COLOR = '#4682b4';
@@ -28,15 +29,18 @@ const HERO_SPRITES = {
   'golden-paladin': 'goldenPaladin',
 };
 
-function getDirectionRow(direction = { x: 0, y: 1 }) {
+function getDirectionRow(
+  direction = { x: 0, y: 1 },
+  directionRows = SPRITE_DIRECTION_ROWS,
+) {
   if (Math.abs(direction.x) > Math.abs(direction.y)) {
     return direction.x < 0
-      ? SPRITE_DIRECTION_ROWS.left
-      : SPRITE_DIRECTION_ROWS.right;
+      ? directionRows.left
+      : directionRows.right;
   }
   return direction.y < 0
-    ? SPRITE_DIRECTION_ROWS.up
-    : SPRITE_DIRECTION_ROWS.down;
+    ? directionRows.up
+    : directionRows.down;
 }
 
 function drawSprite(
@@ -45,6 +49,7 @@ function drawSprite(
   entity,
   direction,
   size = SPRITE_SIZE,
+  directionRows,
 ) {
   if (!spriteSheet || !spriteSheet.width || !spriteSheet.height) {
     return false;
@@ -55,7 +60,7 @@ function drawSprite(
   const frameWidth = spriteSheet.width / columns;
   const frameHeight = spriteSheet.height / rows;
   const frame = Math.floor(Date.now() / 160) % columns;
-  const row = getDirectionRow(direction);
+  const row = getDirectionRow(direction, directionRows);
 
   const previousSmoothing = context.imageSmoothingEnabled;
   context.imageSmoothingEnabled = false;
@@ -286,6 +291,7 @@ export function drawParty(
   enemies.forEach((enemy) => {
     const enemySprite = getEnemySprite(enemy, assets);
     const enemyRadius = enemy.radius || ENEMY_RADIUS;
+    const enemyType = enemy.type || enemy.classType;
     if (
       !drawSprite(
         context,
@@ -293,6 +299,7 @@ export function drawParty(
         enemy,
         getEnemyDirection(enemy, party),
         enemy.isBoss ? BOSS_SPRITE_SIZE : SPRITE_SIZE,
+        ENEMY_CATALOG[enemyType]?.directionRows,
       )
     ) {
       context.fillStyle = enemy.slowRemaining > 0 ? '#78d9ff' : '#d9534f';
@@ -364,6 +371,7 @@ export function drawParty(
         skeleton,
         getEnemyDirection(skeleton, { ...party, followers: enemies }),
         SKELETON_SPRITE_SIZE,
+        ENEMY_CATALOG.skeleton.directionRows,
       )
     ) {
       context.strokeStyle = '#38ef7d';
