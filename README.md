@@ -73,8 +73,8 @@ This section has moved here: [https://facebook.github.io/create-react-app/docs/t
 
 - Spritesheets 4×4 dos heróis e inimigos: `public/assets/sprites/heroes/` e `public/assets/sprites/enemies/`.
 - Mapa da arena: `public/assets/maps/arena_masmorra.jfif`, escalado para o Canvas 800×600.
-- Cada linha da spritesheet representa uma direção (baixo, esquerda, direita e cima); as colunas são os quadros da animação.
-- Os inimigos usam PNGs com canal alfa para transparência; os JFIF originais permanecem preservados. Os sprites JFIF dos heróis continuam sendo preparados pelo carregador ao iniciar.
+- As spritesheets de inimigos são PNGs RGBA 1024×1024, com quadros de 256×256; os JFIF originais permanecem preservados. Os sprites JFIF dos heróis continuam sendo preparados pelo carregador ao iniciar.
+- Para os inimigos, as colunas são os quadros da animação. A ordem padrão das linhas é baixo, esquerda, direita e cima; o Elfo Negro define a ordem lateral própria no catálogo de inimigos.
 
 ### Cadastro de arenas da campanha
 
