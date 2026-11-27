@@ -1,16 +1,36 @@
+import {
+  DEFAULT_CAMPAIGN_STAGE_ID,
+  ENEMY_CATALOG,
+  getCampaignStage,
+  getCampaignStageEnemyTypes,
+} from './campaignStages';
+
 const CHECKER_SQUARE_SIZE = 20.5;
 
-const GAME_ASSET_PATHS = {
-  background: '/assets/maps/arena_masmorra.jfif',
+const BASE_ASSET_PATHS = {
   warrior: '/assets/sprites/heroes/guerreiro_lider.jfif',
   iceWitch: '/assets/sprites/heroes/bruxa_de_gelo.jfif',
   druid: '/assets/sprites/heroes/druida.jfif',
   windMage: '/assets/sprites/heroes/mago_vento.jfif',
   necromancer: '/assets/sprites/heroes/necromante.jfif',
   goldenPaladin: '/assets/sprites/heroes/paladino_dourado.jfif',
-  enemy: '/assets/sprites/enemies/inimigo_padrao.jfif',
-  skeleton: '/assets/sprites/enemies/esqueleto_inimigo.jfif',
+  skeleton: ENEMY_CATALOG.skeleton.spritePath,
 };
+
+export function getGameAssetPaths(stageId = DEFAULT_CAMPAIGN_STAGE_ID) {
+  const stage = getCampaignStage(stageId);
+  const enemyTypes = getCampaignStageEnemyTypes(stageId).filter(
+    (type) => type !== 'skeleton',
+  );
+
+  return {
+    ...BASE_ASSET_PATHS,
+    background: stage.mapPath,
+    enemySprites: Object.fromEntries(
+      enemyTypes.map((type) => [type, ENEMY_CATALOG[type].spritePath]),
+    ),
+  };
+}
 
 function isNearColor(r, g, b, expected, tolerance) {
   return (
@@ -202,9 +222,18 @@ function loadImage(path) {
   });
 }
 
-export async function loadGameAssets() {
+export async function loadGameAssets(stageId = DEFAULT_CAMPAIGN_STAGE_ID) {
+  const stage = getCampaignStage(stageId);
+  const { enemySprites, ...baseAssetPaths } = getGameAssetPaths(stageId);
+  const assetEntries = [
+    ...Object.entries(baseAssetPaths),
+    ...Object.entries(enemySprites).map(([type, path]) => [
+      `enemy:${type}`,
+      path,
+    ]),
+  ];
   const results = await Promise.all(
-    Object.entries(GAME_ASSET_PATHS).map(async ([name, path]) => {
+    assetEntries.map(async ([name, path]) => {
       try {
         const image = await loadImage(path);
         return {
@@ -218,13 +247,25 @@ export async function loadGameAssets() {
     }),
   );
 
-  return {
-    assets: results.reduce((assets, result) => {
+  const assets = results.reduce(
+    (loadedAssets, result) => {
       if (result.asset) {
-        assets[result.name] = result.asset;
+        if (result.name.startsWith('enemy:')) {
+          loadedAssets.enemySprites[result.name.slice('enemy:'.length)] =
+            result.asset;
+        } else {
+          loadedAssets[result.name] = result.asset;
+        }
       }
-      return assets;
-    }, {}),
+      return loadedAssets;
+    },
+    { enemySprites: {} },
+  );
+  assets.enemySprites.skeleton = assets.skeleton;
+  assets.enemy = assets.enemySprites[stage.enemyTypes[0]] || assets.skeleton;
+
+  return {
+    assets,
     errors: results
       .filter((result) => result.error)
       .map(({ error }) => error.message),

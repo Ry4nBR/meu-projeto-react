@@ -74,8 +74,11 @@ function drawSprite(
 
 function getEnemySprite(enemy, sprites) {
   const explicitType = enemy.type || enemy.classType;
-  if (explicitType === 'skeleton') {
-    return sprites.skeleton || sprites.enemy;
+  if (explicitType) {
+    return (
+      sprites.enemySprites?.[explicitType] ||
+      (explicitType === 'skeleton' ? sprites.skeleton || sprites.enemy : null)
+    );
   }
 
   const numericId = String(enemy.id || '').match(/(\d+)$/);

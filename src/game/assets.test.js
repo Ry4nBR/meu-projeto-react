@@ -1,4 +1,14 @@
-import { removeCheckerboardBackground } from './assets';
+import { getGameAssetPaths, removeCheckerboardBackground } from './assets';
+
+test('uses the selected stage map and enemy sprite paths', () => {
+  const paths = getGameAssetPaths('medium');
+
+  expect(paths.background).toBe('/assets/maps/arena_floresta.jfif');
+  expect(paths.enemySprites).toEqual({
+    goblin: '/assets/sprites/enemies/inimigo_goblin.jfif',
+    'stone-brute': '/assets/sprites/enemies/inimigo_brutamontes_pedra.jfif',
+  });
+});
 
 test('removes checkerboard pixels while preserving sprite colors', () => {
   const imageData = { data: new Uint8ClampedArray(8 * 8 * 4) };

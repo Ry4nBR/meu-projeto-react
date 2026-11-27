@@ -76,6 +76,16 @@ This section has moved here: [https://facebook.github.io/create-react-app/docs/t
 - Cada linha da spritesheet representa uma direção (baixo, esquerda, direita e cima); as colunas são os quadros da animação.
 - O carregador remove o fundo quadriculado das imagens JFIF ao iniciar. Se substituir os arquivos, mantenha a grade 4×4 e o fundo quadriculado ou ajuste `src/game/assets.js`.
 
+### Cadastro de arenas da campanha
+
+As arenas e os tipos de inimigos ficam centralizados em `src/game/campaignStages.js`:
+
+- Fácil — Masmorra: inimigo padrão e esqueleto; chefe Satanás.
+- Médio — Floresta: goblin; chefe Brutamontes de Pedra.
+- Difícil — Castelo: elfo guerreiro e anão; chefe Elfo Negro.
+
+O carregador recebe o identificador da dificuldade e carrega somente o mapa e os sprites cadastrados para aquela fase, além das spritesheets dos heróis e do esqueleto usado pela habilidade do necromante.
+
 ## Progressão das ondas
 
 Uma nova onda começa somente quando todos os inimigos da onda atual forem derrotados. Após a limpeza da arena, há um intervalo de 3 segundos antes do próximo grupo; pausar a partida também pausa esse intervalo.

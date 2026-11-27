@@ -343,3 +343,42 @@ test('draws the selected leader sprite frame and arena background', () => {
     ),
   ).toBe(true);
 });
+
+test('renders explicitly typed enemies with their registered stage sprites', () => {
+  const context = createContext();
+  const goblinSprite = { width: 1024, height: 1024 };
+  const unrelatedSprite = { width: 1024, height: 1024 };
+  const party = {
+    leader: { x: 100, y: 120 },
+    followers: [],
+    direction: { x: 1, y: 0 },
+  };
+
+  drawParty(
+    context,
+    party,
+    800,
+    600,
+    [{ id: 'wave-1-enemy-2', type: 'goblin', x: 40, y: 50, hp: 50, maxHp: 50 }],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    {
+      enemy: unrelatedSprite,
+      enemySprites: { goblin: goblinSprite },
+    },
+  );
+
+  expect(
+    context.drawImage.mock.calls.some(([image]) => image === goblinSprite),
+  ).toBe(true);
+  expect(
+    context.drawImage.mock.calls.some(([image]) => image === unrelatedSprite),
+  ).toBe(false);
+});
