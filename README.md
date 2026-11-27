@@ -75,3 +75,7 @@ This section has moved here: [https://facebook.github.io/create-react-app/docs/t
 - Mapa da arena: `public/assets/maps/arena_masmorra.jfif`, escalado para o Canvas 800×600.
 - Cada linha da spritesheet representa uma direção (baixo, esquerda, direita e cima); as colunas são os quadros da animação.
 - O carregador remove o fundo quadriculado das imagens JFIF ao iniciar. Se substituir os arquivos, mantenha a grade 4×4 e o fundo quadriculado ou ajuste `src/game/assets.js`.
+
+## Progressão das ondas
+
+Uma nova onda começa somente quando todos os inimigos da onda atual forem derrotados. Após a limpeza da arena, há um intervalo de 3 segundos antes do próximo grupo; pausar a partida também pausa esse intervalo.

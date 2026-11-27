@@ -48,7 +48,6 @@ function GameSession({ onRestart, assets, assetErrors }) {
     isGameActive,
     () => createWaveEnemies(1),
   );
-  const waveInfo = useWaveManager(pursuit.spawnEnemies, isGameActive);
   const enemies = pursuit.enemies;
   const combat = usePartyCombat(
     party,
@@ -56,6 +55,11 @@ function GameSession({ onRestart, assets, assetErrors }) {
     isGameActive,
     pursuit.applySlow,
     pursuit.applyKnockback,
+  );
+  const waveInfo = useWaveManager(
+    pursuit.spawnEnemies,
+    isGameActive,
+    combat.enemies.length,
   );
   const recruits = useRecruitSpawns(
     party,
@@ -194,7 +198,14 @@ function GameSession({ onRestart, assets, assetErrors }) {
       <section className="game-hud" aria-label="Status do jogo">
         <span>Wave: {waveInfo.wave}</span>
         <span>Inimigos restantes: {combat.enemies.length}</span>
-        <span>Próxima onda: {waveInfo.countdown}s</span>
+        <span>
+          Próxima onda:{' '}
+          {waveInfo.phase === 'intermission'
+            ? `${waveInfo.countdown}s`
+            : waveInfo.phase === 'spawning'
+              ? 'preparando'
+              : 'após derrotar os inimigos'}
+        </span>
         <span>Moedas: {combat.coins}</span>
         <span>
           Fila: {combat.party.followers.length + 1}/{maxPartySlots}
