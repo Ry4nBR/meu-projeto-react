@@ -3,6 +3,7 @@ function GameOverScreen({
   enemiesDefeated,
   coinsCollected,
   onRestart,
+  onReturnToSelection,
 }) {
   return (
     <section
@@ -29,6 +30,11 @@ function GameOverScreen({
       <button type="button" onClick={onRestart}>
         Jogar Novamente
       </button>
+      {onReturnToSelection && (
+        <button type="button" onClick={onReturnToSelection}>
+          Voltar à seleção de fases
+        </button>
+      )}
     </section>
   );
 }

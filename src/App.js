@@ -15,6 +15,11 @@ import PartyInspector from './components/PartyInspector';
 import ClassGuideModal from './components/ClassGuideModal';
 import { hasCanvasBoundaryCollision } from './game/boundaries';
 import { loadGameAssets } from './game/assets';
+import {
+  INITIAL_CAMPAIGN_MENU_PROGRESS,
+  MainMenu,
+  StageSelectionScreen,
+} from './components/CampaignMenu';
 
 const GameHud = memo(function GameHud({
   wave,
@@ -67,7 +72,13 @@ const GameHud = memo(function GameHud({
   );
 });
 
-function GameSession({ onRestart, assets, assetErrors }) {
+function GameSession({
+  stageId,
+  onRestart,
+  onReturnToSelection,
+  assets,
+  assetErrors,
+}) {
   const canvasRef = useRef(null);
   const [followerIds, setFollowerIds] = useState([
     'follower-0',
@@ -270,6 +281,7 @@ function GameSession({ onRestart, assets, assetErrors }) {
         className="game-canvas"
         width={800}
         height={600}
+        data-stage-id={stageId}
         data-direction-x={direction.x}
         data-direction-y={direction.y}
         data-leader-x={party.leader.x}
@@ -341,6 +353,7 @@ function GameSession({ onRestart, assets, assetErrors }) {
           enemiesDefeated={combat.enemiesDefeated}
           coinsCollected={combat.coinsCollected}
           onRestart={onRestart}
+          onReturnToSelection={onReturnToSelection}
         />
       )}
     </main>
@@ -348,41 +361,104 @@ function GameSession({ onRestart, assets, assetErrors }) {
 }
 
 function App() {
+  const [screen, setScreen] = useState('main-menu');
+  const [selectedStageId, setSelectedStageId] = useState('easy');
   const [gameRun, setGameRun] = useState(0);
+  const loadedAssetsByStage = useRef({});
   const [gameAssetState, setGameAssetState] = useState({
+    stageId: null,
+    isLoading: true,
     assets: {},
     errors: [],
   });
 
   useEffect(() => {
+    if (screen !== 'game') {
+      return undefined;
+    }
+
+    const cachedAssets = loadedAssetsByStage.current[selectedStageId];
+    if (cachedAssets) {
+      setGameAssetState(cachedAssets);
+      return undefined;
+    }
+
     let isMounted = true;
 
-    loadGameAssets()
+    setGameAssetState({
+      stageId: selectedStageId,
+      isLoading: true,
+      assets: {},
+      errors: [],
+    });
+
+    loadGameAssets(selectedStageId)
       .then((result) => {
         if (isMounted) {
-          setGameAssetState(result);
+          const nextState = {
+            ...result,
+            stageId: selectedStageId,
+            isLoading: false,
+          };
+          loadedAssetsByStage.current[selectedStageId] = nextState;
+          setGameAssetState(nextState);
         }
       })
       .catch((error) => {
         if (isMounted) {
-          setGameAssetState({
+          const nextState = {
+            stageId: selectedStageId,
+            isLoading: false,
             assets: {},
             errors: [error.message],
-          });
+          };
+          loadedAssetsByStage.current[selectedStageId] = nextState;
+          setGameAssetState(nextState);
         }
       });
 
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [screen, selectedStageId]);
+
+  if (screen === 'main-menu') {
+    return <MainMenu onPlay={() => setScreen('stage-selection')} />;
+  }
+
+  if (screen === 'stage-selection') {
+    return (
+      <StageSelectionScreen
+        progress={INITIAL_CAMPAIGN_MENU_PROGRESS}
+        onSelectStage={(stageId) => {
+          setSelectedStageId(stageId);
+          setGameRun((currentRun) => currentRun + 1);
+          setScreen('game');
+        }}
+        onBack={() => setScreen('main-menu')}
+      />
+    );
+  }
+
+  if (
+    gameAssetState.isLoading ||
+    gameAssetState.stageId !== selectedStageId
+  ) {
+    return (
+      <main className="App campaign-app">
+        <p role="status">Carregando arena...</p>
+      </main>
+    );
+  }
 
   return (
     <GameSession
-      key={gameRun}
+      key={`${selectedStageId}-${gameRun}`}
+      stageId={selectedStageId}
       assets={gameAssetState.assets}
       assetErrors={gameAssetState.errors}
       onRestart={() => setGameRun((currentRun) => currentRun + 1)}
+      onReturnToSelection={() => setScreen('stage-selection')}
     />
   );
 }

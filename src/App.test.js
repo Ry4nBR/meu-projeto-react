@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import App from './App';
 import * as combatHooks from './hooks/usePartyCombat';
+import * as gameAssets from './game/assets';
 
 let canvasContext;
 
@@ -38,7 +39,34 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-test('renders the centered game canvas at 800 by 600 pixels', () => {
+async function renderEasyGame() {
+  jest.spyOn(gameAssets, 'loadGameAssets').mockResolvedValue({
+    assets: {},
+    errors: [],
+  });
+  render(<App />);
+  fireEvent.click(screen.getByRole('button', { name: 'Jogar campanha' }));
+  fireEvent.click(
+    screen.getByRole('button', {
+      name: 'Selecionar fase Fácil — Masmorra',
+    }),
+  );
+  await act(async () => {
+    await Promise.resolve();
+  });
+  await screen.findByLabelText('Área do jogo');
+}
+
+test('shows the main menu and lets the player open phase selection', () => {
+  render(<App />);
+
+  fireEvent.click(screen.getByRole('button', { name: 'Jogar campanha' }));
+
+  expect(screen.getByRole('heading', { name: 'Seleção de fases' })).toBeInTheDocument();
+});
+
+test('renders the centered game canvas at 800 by 600 pixels', async () => {
+  await renderEasyGame();
   render(<App />);
 
   const canvas = screen.getByLabelText('Área do jogo');
@@ -47,8 +75,8 @@ test('renders the centered game canvas at 800 by 600 pixels', () => {
   expect(canvas.parentElement).toHaveClass('App');
 });
 
-test('updates the game direction from keyboard input', () => {
-  render(<App />);
+test('updates the game direction from keyboard input', async () => {
+  await renderEasyGame();
 
   const canvas = screen.getByLabelText('Área do jogo');
   fireEvent.keyDown(window, { key: 'ArrowUp' });
@@ -57,8 +85,8 @@ test('updates the game direction from keyboard input', () => {
   expect(canvas).toHaveAttribute('data-direction-y', '-1');
 });
 
-test('pauses and resumes with P or the HUD button', () => {
-  render(<App />);
+test('pauses and resumes with P or the HUD button', async () => {
+  await renderEasyGame();
 
   const pauseButton = screen.getByRole('button', { name: 'Pausar' });
   fireEvent.keyDown(window, { key: 'p' });
@@ -81,8 +109,8 @@ test('pauses and resumes with P or the HUD button', () => {
   expect(pauseButton).toHaveAttribute('aria-pressed', 'false');
 });
 
-test('pauses and resumes from the HUD button', () => {
-  render(<App />);
+test('pauses and resumes from the HUD button', async () => {
+  await renderEasyGame();
 
   fireEvent.click(screen.getByRole('button', { name: 'Pausar' }));
   expect(screen.getByText('Jogo pausado')).toBeInTheDocument();
@@ -91,8 +119,8 @@ test('pauses and resumes from the HUD button', () => {
   expect(screen.queryByText('Jogo pausado')).not.toBeInTheDocument();
 });
 
-test('renders party members on the canvas', () => {
-  render(<App />);
+test('renders party members on the canvas', async () => {
+  await renderEasyGame();
 
   expect(canvasContext.clearRect).toHaveBeenCalledWith(0, 0, 800, 600);
   expect(canvasContext.arc).toHaveBeenCalled();
@@ -100,14 +128,14 @@ test('renders party members on the canvas', () => {
   expect(canvasContext.stroke).toHaveBeenCalled();
 });
 
-test('shows the party size and initial capacity in the game HUD', () => {
-  render(<App />);
+test('shows the party size and initial capacity in the game HUD', async () => {
+  await renderEasyGame();
 
   expect(screen.getByText('Fila: 5/7')).toBeInTheDocument();
   expect(screen.getByText(/Inimigos restantes:/)).toBeInTheDocument();
 });
 
-test('removes defeated followers from the active party roster', () => {
+test('removes defeated followers from the active party roster', async () => {
   const scheduledFrames = new Map();
   let nextFrameId = 0;
   jest.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
@@ -133,7 +161,7 @@ test('removes defeated followers from the active party roster', () => {
     };
   });
 
-  render(<App />);
+  await renderEasyGame();
   const advanceFrame = (timestamp) => {
     const frames = [...scheduledFrames.entries()];
     act(() => {
@@ -149,7 +177,7 @@ test('removes defeated followers from the active party roster', () => {
   expect(screen.getByText('Fila: 4/7')).toBeInTheDocument();
 });
 
-test('ends the game when the leader dies without removing surviving followers', () => {
+test('ends the game when the leader dies without removing surviving followers', async () => {
   const actualUsePartyCombat = combatHooks.usePartyCombat;
   jest.spyOn(combatHooks, 'usePartyCombat').mockImplementationOnce((...args) => ({
     ...actualUsePartyCombat(...args),
@@ -157,14 +185,14 @@ test('ends the game when the leader dies without removing surviving followers', 
     isGameOver: false,
   }));
 
-  render(<App />);
+  await renderEasyGame();
 
-  expect(screen.getByRole('dialog')).toHaveTextContent('Game Over');
+  expect(await screen.findByRole('dialog')).toHaveTextContent('Game Over');
   expect(screen.getByText('Fila: 5/7')).toBeInTheDocument();
 });
 
-test('opens the slot upgrade shop and disables purchases without enough coins', () => {
-  render(<App />);
+test('opens the slot upgrade shop and disables purchases without enough coins', async () => {
+  await renderEasyGame();
 
   fireEvent.click(screen.getByRole('button', { name: 'Loja' }));
 
@@ -178,8 +206,8 @@ test('opens the slot upgrade shop and disables purchases without enough coins', 
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });
 
-test('renders party inspector panel and opens thematic class guide modal', () => {
-  render(<App />);
+test('renders party inspector panel and opens thematic class guide modal', async () => {
+  await renderEasyGame();
 
   expect(screen.getByRole('complementary', { name: 'Painel da Fila' })).toBeInTheDocument();
   expect(screen.getByText('Painel da Fila')).toBeInTheDocument();

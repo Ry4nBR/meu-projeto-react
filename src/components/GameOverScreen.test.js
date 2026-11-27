@@ -19,3 +19,22 @@ test('shows match statistics and lets the player request a restart', () => {
 
   expect(onRestart).toHaveBeenCalledTimes(1);
 });
+
+test('lets the player return to phase selection after a defeat', () => {
+  const onReturnToSelection = jest.fn();
+  render(
+    <GameOverScreen
+      wavesSurvived={1}
+      enemiesDefeated={5}
+      coinsCollected={3}
+      onRestart={jest.fn()}
+      onReturnToSelection={onReturnToSelection}
+    />,
+  );
+
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Voltar à seleção de fases' }),
+  );
+
+  expect(onReturnToSelection).toHaveBeenCalledTimes(1);
+});

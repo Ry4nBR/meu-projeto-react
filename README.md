@@ -86,6 +86,10 @@ As arenas e os tipos de inimigos ficam centralizados em `src/game/campaignStages
 
 O carregador recebe o identificador da dificuldade e carrega somente o mapa e os sprites cadastrados para aquela fase, além das spritesheets dos heróis e do esqueleto usado pela habilidade do necromante.
 
+### Navegação da campanha
+
+O jogo abre no menu principal. A opção **Jogar campanha** leva à seleção de fases, onde a Masmorra começa disponível e Floresta/Castelo aparecem bloqueadas até que a progressão da campanha as libere. Cada fase mostra a prévia da arena, o número de vitórias e o requisito de desbloqueio. Após uma derrota, é possível voltar à seleção ou reiniciar a mesma fase.
+
 ## Progressão das ondas
 
 Uma nova onda começa somente quando todos os inimigos da onda atual forem derrotados. Após a limpeza da arena, há um intervalo de 3 segundos antes do próximo grupo; pausar a partida também pausa esse intervalo.
