@@ -6,6 +6,8 @@ const FOLLOWER_COLOR = '#4682b4';
 const LEADER_RADIUS = 12;
 const FOLLOWER_RADIUS = 9;
 const ENEMY_RADIUS = 10;
+const BOSS_SPRITE_SIZE = 68;
+const BOSS_HEALTH_BAR_WIDTH = 64;
 const DIRECTION_LENGTH = 24;
 const HEALTH_BAR_WIDTH = 28;
 const HEALTH_BAR_HEIGHT = 4;
@@ -164,19 +166,19 @@ function drawSkeletonDetails(context, skeleton) {
   context.fillRect(x, y + 2, 1, 1);
 }
 
-function drawHealthBar(context, entity, radius) {
+function drawHealthBar(context, entity, radius, width = HEALTH_BAR_WIDTH) {
   if (typeof entity.hp !== 'number' || typeof entity.maxHp !== 'number') {
     return;
   }
 
   const healthRatio = Math.max(0, Math.min(1, entity.hp / entity.maxHp));
-  const left = entity.x - HEALTH_BAR_WIDTH / 2;
+  const left = entity.x - width / 2;
   const top = entity.y - radius - HEALTH_BAR_HEIGHT - 4;
 
   context.fillStyle = '#d9534f';
-  context.fillRect(left, top, HEALTH_BAR_WIDTH, HEALTH_BAR_HEIGHT);
+  context.fillRect(left, top, width, HEALTH_BAR_HEIGHT);
   context.fillStyle = '#4caf50';
-  context.fillRect(left, top, HEALTH_BAR_WIDTH * healthRatio, HEALTH_BAR_HEIGHT);
+  context.fillRect(left, top, width * healthRatio, HEALTH_BAR_HEIGHT);
 }
 
 export function drawParty(
@@ -283,20 +285,33 @@ export function drawParty(
 
   enemies.forEach((enemy) => {
     const enemySprite = getEnemySprite(enemy, assets);
+    const enemyRadius = enemy.radius || ENEMY_RADIUS;
     if (
       !drawSprite(
         context,
         enemySprite,
         enemy,
         getEnemyDirection(enemy, party),
+        enemy.isBoss ? BOSS_SPRITE_SIZE : SPRITE_SIZE,
       )
     ) {
       context.fillStyle = enemy.slowRemaining > 0 ? '#78d9ff' : '#d9534f';
       context.beginPath();
-      context.arc(enemy.x, enemy.y, ENEMY_RADIUS, 0, Math.PI * 2);
+      context.arc(enemy.x, enemy.y, enemyRadius, 0, Math.PI * 2);
       context.fill();
     }
-    drawHealthBar(context, enemy, ENEMY_RADIUS);
+    drawHealthBar(
+      context,
+      enemy,
+      enemyRadius,
+      enemy.isBoss ? BOSS_HEALTH_BAR_WIDTH : HEALTH_BAR_WIDTH,
+    );
+    if (enemy.isBoss) {
+      context.fillStyle = '#fff2a8';
+      context.font = '12px Georgia, serif';
+      context.textAlign = 'center';
+      context.fillText(enemy.name || 'Chefe', enemy.x, enemy.y - enemyRadius - 8);
+    }
   });
 
   projectiles.forEach((projectile) => {

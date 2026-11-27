@@ -1,4 +1,5 @@
 export const DEFAULT_CAMPAIGN_STAGE_ID = 'easy';
+export const CAMPAIGN_WAVE_COUNT = 3;
 
 export const ENEMY_CATALOG = {
   default: {
@@ -43,6 +44,8 @@ export const CAMPAIGN_STAGES = [
     mapPath: '/assets/maps/arena_masmorra.jfif',
     enemyTypes: ['default', 'skeleton'],
     bossType: 'satanas',
+    waveStats: { baseHp: 50, atk: 8, speed: 45 },
+    bossStats: { hp: 360, atk: 10, speed: 30, radius: 20 },
   },
   {
     id: 'medium',
@@ -51,6 +54,8 @@ export const CAMPAIGN_STAGES = [
     mapPath: '/assets/maps/arena_floresta.jfif',
     enemyTypes: ['goblin'],
     bossType: 'stone-brute',
+    waveStats: { baseHp: 65, atk: 10, speed: 48 },
+    bossStats: { hp: 480, atk: 14, speed: 34, radius: 22 },
   },
   {
     id: 'hard',
@@ -59,6 +64,8 @@ export const CAMPAIGN_STAGES = [
     mapPath: '/assets/maps/arena_castelo.jfif',
     enemyTypes: ['elf-warrior', 'dwarf'],
     bossType: 'dark-elf',
+    waveStats: { baseHp: 80, atk: 12, speed: 52 },
+    bossStats: { hp: 620, atk: 18, speed: 38, radius: 24 },
   },
 ];
 

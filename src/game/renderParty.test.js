@@ -382,3 +382,51 @@ test('renders explicitly typed enemies with their registered stage sprites', () 
     context.drawImage.mock.calls.some(([image]) => image === unrelatedSprite),
   ).toBe(false);
 });
+
+test('renders a boss with a larger sprite, name, and health bar', () => {
+  const context = createContext();
+  const bossSprite = { width: 1024, height: 1024 };
+  const party = {
+    leader: { x: 100, y: 120 },
+    followers: [],
+    direction: { x: 1, y: 0 },
+  };
+
+  drawParty(
+    context,
+    party,
+    800,
+    600,
+    [
+      {
+        id: 'stage-hard-boss',
+        type: 'dark-elf',
+        name: 'Elfo negro',
+        isBoss: true,
+        x: 400,
+        y: 100,
+        hp: 300,
+        maxHp: 600,
+        radius: 24,
+      },
+    ],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    { enemySprites: { 'dark-elf': bossSprite } },
+  );
+
+  const bossDraw = context.drawImage.mock.calls.find(
+    ([image]) => image === bossSprite,
+  );
+  expect(bossDraw[7]).toBe(68);
+  expect(bossDraw[8]).toBe(68);
+  expect(context.fillText).toHaveBeenCalledWith('Elfo negro', 400, 68);
+  expect(context.fillRect).toHaveBeenCalledWith(368, 68, 64, 4);
+});

@@ -90,9 +90,11 @@ O carregador recebe o identificador da dificuldade e carrega somente o mapa e os
 
 O jogo abre no menu principal. A opção **Jogar campanha** leva à seleção de fases, onde a Masmorra começa disponível e Floresta/Castelo aparecem bloqueadas até que a progressão da campanha as libere. Cada fase mostra a prévia da arena, o número de vitórias e o requisito de desbloqueio. Após uma derrota, é possível voltar à seleção ou reiniciar a mesma fase.
 
-## Progressão das ondas
+## Progressão da campanha
 
-Uma nova onda começa somente quando todos os inimigos da onda atual forem derrotados. Após a limpeza da arena, há um intervalo de 3 segundos antes do próximo grupo; pausar a partida também pausa esse intervalo.
+Cada dificuldade possui três ondas finitas. Uma nova onda só começa após eliminar todos os inimigos da atual e aguardar três segundos; depois da terceira onda, surge uma única vez o chefe daquela arena. Derrotar o chefe conclui a tentativa. Abandonar, perder ou reiniciar não registra vitória.
+
+Uma vitória na Fácil libera a Média; três vitórias completas na Média liberam a Difícil; três vitórias completas na Difícil concluem a campanha. O progresso das ondas fáceis e as vitórias são atualizados separadamente do estado temporário da partida.
 
 Cada integrante recarrega suas habilidades de classe individualmente, inclusive quando há mais de um herói da mesma classe na fila.
 

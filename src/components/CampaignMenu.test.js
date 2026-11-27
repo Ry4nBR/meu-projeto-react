@@ -50,6 +50,11 @@ test('shows map previews, initial availability, and unlock requirements', () => 
   expect(
     screen.getByText('Requer 3 ondas fáceis concluídas e o chefe final derrotado'),
   ).toBeInTheDocument();
+  expect(
+    screen.getByText(
+      'Ondas fáceis: 0/3; derrote o chefe para liberar Médio',
+    ),
+  ).toBeInTheDocument();
   expect(screen.getAllByText('Vitórias: 0')).toHaveLength(3);
 });
 
@@ -71,6 +76,12 @@ test('marks cleared phases and shows campaign completion status', () => {
 
   expect(screen.getByRole('status')).toHaveTextContent('Campanha concluída');
   expect(screen.getAllByText('Concluída')).toHaveLength(3);
+  expect(
+    screen.getByText('Vitórias no Médio: 3/3 para liberar Difícil'),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByText('Vitórias no Difícil: 3/3 para concluir a campanha'),
+  ).toBeInTheDocument();
   expect(
     screen.getByRole('button', {
       name: 'Selecionar fase Difícil — Castelo',

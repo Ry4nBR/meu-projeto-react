@@ -38,3 +38,22 @@ test('lets the player return to phase selection after a defeat', () => {
 
   expect(onReturnToSelection).toHaveBeenCalledTimes(1);
 });
+
+test('shows a victory result after the campaign boss is defeated', () => {
+  render(
+    <GameOverScreen
+      wavesSurvived={3}
+      enemiesDefeated={32}
+      coinsCollected={40}
+      isVictory
+      onRestart={jest.fn()}
+    />,
+  );
+
+  expect(screen.getByRole('dialog')).toHaveAttribute(
+    'data-result',
+    'victory',
+  );
+  expect(screen.getByRole('dialog')).toHaveClass('victory-panel');
+  expect(screen.getByRole('heading', { name: 'Vitória!' })).toBeInTheDocument();
+});

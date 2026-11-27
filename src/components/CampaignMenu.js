@@ -1,11 +1,7 @@
 import { CAMPAIGN_STAGES } from '../game/campaignStages';
+import { createInitialCampaignProgress } from '../game/campaignProgress';
 
-export const INITIAL_CAMPAIGN_MENU_PROGRESS = {
-  unlockedStageIds: ['easy'],
-  wins: { easy: 0, medium: 0, hard: 0 },
-  easyWavesCompleted: 0,
-  campaignComplete: false,
-};
+export const INITIAL_CAMPAIGN_MENU_PROGRESS = createInitialCampaignProgress();
 
 function getStageProgress(stageId, progress) {
   const isUnlocked = progress.unlockedStageIds.includes(stageId);
@@ -29,12 +25,16 @@ function getStageProgress(stageId, progress) {
 
 function getUnlockRequirement(stageId, progress) {
   if (stageId === 'easy') {
-    return `Progresso: ${Math.min(progress.easyWavesCompleted, 3)}/3 ondas e chefe final para liberar Médio`;
+    return `Ondas fáceis: ${Math.min(progress.easyWavesCompleted, 3)}/3; derrote o chefe para liberar Médio`;
   }
   if (stageId === 'medium') {
-    return 'Requer 3 ondas fáceis concluídas e o chefe final derrotado';
+    return progress.unlockedStageIds.includes('medium')
+      ? `Vitórias no Médio: ${progress.wins.medium}/3 para liberar Difícil`
+      : 'Requer 3 ondas fáceis concluídas e o chefe final derrotado';
   }
-  return 'Requer 3 vitórias completas no Médio';
+  return progress.unlockedStageIds.includes('hard')
+    ? `Vitórias no Difícil: ${progress.wins.hard}/3 para concluir a campanha`
+    : 'Requer 3 vitórias completas no Médio';
 }
 
 export function MainMenu({ onPlay }) {

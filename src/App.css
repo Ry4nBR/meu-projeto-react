@@ -273,6 +273,21 @@ body {
   font-size: 22px;
 }
 
+.pause-overlay button {
+  margin: 6px;
+  padding: 8px 12px;
+  border: 1px solid #d4af37;
+  border-radius: 6px;
+  background: #1e170d;
+  color: #ffd700;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pause-overlay button:hover {
+  background: #352918;
+}
+
 .shop-panel {
   min-width: 300px;
   padding: 28px;
@@ -396,6 +411,26 @@ body {
 .game-over-panel button:hover {
   background: linear-gradient(180deg, #e74c3c 0%, #991b1b 100%);
   box-shadow: 0 0 14px rgba(231, 76, 60, 0.6);
+}
+
+.victory-panel {
+  border-color: #d4af37;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.9), 0 0 30px rgba(212, 175, 55, 0.35);
+}
+
+.victory-panel h1 {
+  color: #ffd700;
+}
+
+.victory-panel button {
+  border-color: #d4af37;
+  background: linear-gradient(180deg, #57462c 0%, #352918 100%);
+  color: #ffd700;
+}
+
+.victory-panel button:hover {
+  background: linear-gradient(180deg, #6a5635 0%, #44351f 100%);
+  box-shadow: 0 0 14px rgba(212, 175, 55, 0.45);
 }
 
 .campaign-app {

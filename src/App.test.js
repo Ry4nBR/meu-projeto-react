@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import App from './App';
 import * as combatHooks from './hooks/usePartyCombat';
 import * as gameAssets from './game/assets';
+import * as waveHooks from './hooks/useWaveManager';
 
 let canvasContext;
 
@@ -63,6 +64,73 @@ test('shows the main menu and lets the player open phase selection', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Jogar campanha' }));
 
   expect(screen.getByRole('heading', { name: 'Seleção de fases' })).toBeInTheDocument();
+});
+
+test('records a valid campaign victory only once and unlocks medium', async () => {
+  jest.spyOn(waveHooks, 'useWaveManager').mockReturnValue({
+    wave: 3,
+    phase: 'victory',
+    countdown: 0,
+    completedWaves: 3,
+  });
+
+  await renderEasyGame();
+  expect(
+    await screen.findByRole('heading', { name: 'Vitória!' }),
+  ).toBeInTheDocument();
+
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Voltar à seleção de fases' }),
+  );
+
+  expect(screen.getByText('Vitórias: 1')).toBeInTheDocument();
+  expect(
+    screen.getByRole('button', {
+      name: 'Selecionar fase Médio — Floresta',
+    }),
+  ).toBeEnabled();
+});
+
+test('does not count a boss kill if the party is defeated in the same update', async () => {
+  const actualUsePartyCombat = combatHooks.usePartyCombat;
+  jest.spyOn(waveHooks, 'useWaveManager').mockReturnValue({
+    wave: 3,
+    phase: 'victory',
+    countdown: 0,
+    completedWaves: 3,
+  });
+  jest.spyOn(combatHooks, 'usePartyCombat').mockImplementationOnce((...args) => ({
+    ...actualUsePartyCombat(...args),
+    leaderDead: true,
+    isGameOver: true,
+  }));
+
+  await renderEasyGame();
+  const result = await screen.findByRole('dialog');
+  expect(result).toHaveAttribute('data-result', 'defeat');
+
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Voltar à seleção de fases' }),
+  );
+  expect(screen.getAllByText('Vitórias: 0')).toHaveLength(3);
+});
+
+test('abandoning an active stage does not count a victory', async () => {
+  await renderEasyGame();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Abandonar' }));
+  expect(screen.getByRole('dialog', { name: 'Abandonar partida?' })).toBeInTheDocument();
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Abandonar tentativa' }),
+  );
+
+  expect(screen.getByRole('heading', { name: 'Seleção de fases' })).toBeInTheDocument();
+  expect(screen.getAllByText('Vitórias: 0')).toHaveLength(3);
+  expect(
+    screen.getByRole('button', {
+      name: 'Selecionar fase Médio — Floresta',
+    }),
+  ).toBeDisabled();
 });
 
 test('renders the centered game canvas at 800 by 600 pixels', async () => {
@@ -189,6 +257,10 @@ test('ends the game when the leader dies without removing surviving followers', 
 
   expect(await screen.findByRole('dialog')).toHaveTextContent('Game Over');
   expect(screen.getByText('Fila: 5/7')).toBeInTheDocument();
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Voltar à seleção de fases' }),
+  );
+  expect(screen.getAllByText('Vitórias: 0')).toHaveLength(3);
 });
 
 test('opens the slot upgrade shop and disables purchases without enough coins', async () => {

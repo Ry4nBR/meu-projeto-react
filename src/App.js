@@ -20,6 +20,10 @@ import {
   MainMenu,
   StageSelectionScreen,
 } from './components/CampaignMenu';
+import {
+  recordCampaignVictory,
+  recordCampaignWaveCompletion,
+} from './game/campaignProgress';
 
 const GameHud = memo(function GameHud({
   wave,
@@ -31,9 +35,11 @@ const GameHud = memo(function GameHud({
   maxPartySlots,
   isPaused,
   isGameOver,
+  isQuitPromptOpen,
   onOpenGuide,
   onTogglePause,
   onOpenShop,
+  onAbandon,
 }) {
   return (
     <section className="game-hud" aria-label="Status do jogo">
@@ -45,7 +51,13 @@ const GameHud = memo(function GameHud({
           ? `${waveCountdown}s`
           : wavePhase === 'spawning'
             ? 'preparando'
-            : 'após derrotar os inimigos'}
+            : wavePhase === 'boss-spawning'
+              ? 'chefe chegando'
+              : wavePhase === 'boss'
+                ? 'chefe final'
+                : wavePhase === 'victory'
+                  ? 'vitória'
+                  : 'após derrotar os inimigos'}
       </span>
       <span>Moedas: {coins}</span>
       <span>
@@ -57,6 +69,7 @@ const GameHud = memo(function GameHud({
       <button
         type="button"
         aria-pressed={isPaused}
+        disabled={isQuitPromptOpen}
         onClick={onTogglePause}
       >
         {isPaused ? 'Continuar' : 'Pausar'}
@@ -68,6 +81,13 @@ const GameHud = memo(function GameHud({
       >
         Loja
       </button>
+      <button
+        type="button"
+        disabled={isGameOver || isQuitPromptOpen}
+        onClick={onAbandon}
+      >
+        Abandonar
+      </button>
     </section>
   );
 });
@@ -76,6 +96,8 @@ function GameSession({
   stageId,
   onRestart,
   onReturnToSelection,
+  onWaveCompleted,
+  onVictory,
   assets,
   assetErrors,
 }) {
@@ -97,8 +119,11 @@ function GameSession({
   const [isShopOpen, setIsShopOpen] = useState(false);
   const [isGuideOpen, setIsGuideOpen] = useState(false);
   const [isGameOver, setIsGameOver] = useState(false);
+  const [isVictory, setIsVictory] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
-  const isGameActive = !isPaused && !isGameOver;
+  const [isQuitPromptOpen, setIsQuitPromptOpen] = useState(false);
+  const outcomeRef = useRef(null);
+  const isGameActive = !isPaused && !isGameOver && !isQuitPromptOpen;
   const direction = usePlayerDirection(isGameActive);
   const party = usePartyMovement(direction, {
     followerIds,
@@ -108,7 +133,7 @@ function GameSession({
   const pursuit = useEnemyPursuit(
     party,
     isGameActive,
-    () => createWaveEnemies(1),
+    () => createWaveEnemies(1, stageId),
   );
   const enemies = pursuit.enemies;
   const combat = usePartyCombat(
@@ -118,10 +143,16 @@ function GameSession({
     pursuit.applySlow,
     pursuit.applyKnockback,
   );
+  const handleWaveCompleted = useCallback(
+    (wave) => onWaveCompleted(stageId, wave),
+    [onWaveCompleted, stageId],
+  );
   const waveInfo = useWaveManager(
     pursuit.spawnEnemies,
     isGameActive,
     combat.enemies.length,
+    stageId,
+    handleWaveCompleted,
   );
   const recruits = useRecruitSpawns(
     party,
@@ -165,7 +196,7 @@ function GameSession({
   const { coins, spendCoins } = combat;
 
   useEffect(() => {
-    if (isGameOver) {
+    if (isGameOver || isQuitPromptOpen) {
       return undefined;
     }
 
@@ -180,7 +211,7 @@ function GameSession({
 
     window.addEventListener('keydown', handlePauseKeyDown);
     return () => window.removeEventListener('keydown', handlePauseKeyDown);
-  }, [isGameOver]);
+  }, [isGameOver, isQuitPromptOpen]);
 
   const handleSlotUpgrade = useCallback(() => {
     const purchase = purchaseSlotUpgrade({
@@ -205,6 +236,7 @@ function GameSession({
         canvasRef.current.height,
       )
     ) {
+      outcomeRef.current = 'defeat';
       setIsGameOver(true);
       return;
     }
@@ -228,9 +260,39 @@ function GameSession({
     }
 
     if (combat.leaderDead || combat.isGameOver) {
+      outcomeRef.current = 'defeat';
       setIsGameOver(true);
     }
   }, [combat, followerIds, party.leader]);
+
+  useEffect(() => {
+    if (
+      waveInfo.phase !== 'victory' ||
+      outcomeRef.current !== null ||
+      combat.leaderDead ||
+      combat.isGameOver ||
+      hasCanvasBoundaryCollision(
+        party.leader,
+        canvasRef.current.width,
+        canvasRef.current.height,
+      )
+    ) {
+      return;
+    }
+
+    outcomeRef.current = 'victory';
+    setIsVictory(true);
+    setIsGameOver(true);
+    onVictory(stageId, waveInfo.completedWaves);
+  }, [
+    combat.isGameOver,
+    combat.leaderDead,
+    onVictory,
+    party.leader,
+    stageId,
+    waveInfo.completedWaves,
+    waveInfo.phase,
+  ]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -271,9 +333,11 @@ function GameSession({
         maxPartySlots={maxPartySlots}
         isPaused={isPaused}
         isGameOver={isGameOver}
+        isQuitPromptOpen={isQuitPromptOpen}
         onOpenGuide={openGuide}
         onTogglePause={togglePause}
         onOpenShop={openShop}
+        onAbandon={() => setIsQuitPromptOpen(true)}
       />
 
       <canvas
@@ -321,6 +385,26 @@ function GameSession({
           <p>Pressione P ou Continuar para retomar.</p>
         </section>
       )}
+      {isQuitPromptOpen && (
+        <section
+          className="pause-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="abandon-title"
+        >
+          <h1 id="abandon-title">Abandonar partida?</h1>
+          <p>Esta tentativa não contará como vitória.</p>
+          <button
+            type="button"
+            onClick={() => setIsQuitPromptOpen(false)}
+          >
+            Continuar jogando
+          </button>
+          <button type="button" onClick={onReturnToSelection}>
+            Abandonar tentativa
+          </button>
+        </section>
+      )}
       {isShopOpen && (
         <section
           className="shop-panel"
@@ -349,9 +433,10 @@ function GameSession({
       )}
       {isGameOver && (
         <GameOverScreen
-          wavesSurvived={Math.max(0, waveInfo.wave - 1)}
+          wavesSurvived={waveInfo.completedWaves}
           enemiesDefeated={combat.enemiesDefeated}
           coinsCollected={combat.coinsCollected}
+          isVictory={isVictory}
           onRestart={onRestart}
           onReturnToSelection={onReturnToSelection}
         />
@@ -364,6 +449,9 @@ function App() {
   const [screen, setScreen] = useState('main-menu');
   const [selectedStageId, setSelectedStageId] = useState('easy');
   const [gameRun, setGameRun] = useState(0);
+  const [campaignProgress, setCampaignProgress] = useState(
+    INITIAL_CAMPAIGN_MENU_PROGRESS,
+  );
   const loadedAssetsByStage = useRef({});
   const [gameAssetState, setGameAssetState] = useState({
     stageId: null,
@@ -371,6 +459,16 @@ function App() {
     assets: {},
     errors: [],
   });
+  const handleWaveCompleted = useCallback((stageId, wave) => {
+    setCampaignProgress((currentProgress) =>
+      recordCampaignWaveCompletion(currentProgress, stageId, wave),
+    );
+  }, []);
+  const handleVictory = useCallback((stageId, completedWaves) => {
+    setCampaignProgress((currentProgress) =>
+      recordCampaignVictory(currentProgress, stageId, completedWaves),
+    );
+  }, []);
 
   useEffect(() => {
     if (screen !== 'game') {
@@ -429,7 +527,7 @@ function App() {
   if (screen === 'stage-selection') {
     return (
       <StageSelectionScreen
-        progress={INITIAL_CAMPAIGN_MENU_PROGRESS}
+        progress={campaignProgress}
         onSelectStage={(stageId) => {
           setSelectedStageId(stageId);
           setGameRun((currentRun) => currentRun + 1);
@@ -455,6 +553,8 @@ function App() {
     <GameSession
       key={`${selectedStageId}-${gameRun}`}
       stageId={selectedStageId}
+      onWaveCompleted={handleWaveCompleted}
+      onVictory={handleVictory}
       assets={gameAssetState.assets}
       assetErrors={gameAssetState.errors}
       onRestart={() => setGameRun((currentRun) => currentRun + 1)}

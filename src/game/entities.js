@@ -20,7 +20,19 @@ export function createCharacter({
   };
 }
 
-export function createEnemy({ id, x, y, hp, maxHp, atk, speed }) {
+export function createEnemy({
+  id,
+  x,
+  y,
+  hp,
+  maxHp,
+  atk,
+  speed,
+  type,
+  name,
+  isBoss,
+  radius,
+}) {
   return {
     id,
     x,
@@ -29,5 +41,9 @@ export function createEnemy({ id, x, y, hp, maxHp, atk, speed }) {
     maxHp,
     atk,
     speed,
+    ...(type ? { type } : {}),
+    ...(name ? { name } : {}),
+    ...(isBoss ? { isBoss: true } : {}),
+    ...(radius ? { radius } : {}),
   };
 }

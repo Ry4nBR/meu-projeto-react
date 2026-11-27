@@ -2,17 +2,21 @@ function GameOverScreen({
   wavesSurvived,
   enemiesDefeated,
   coinsCollected,
+  isVictory = false,
   onRestart,
   onReturnToSelection,
 }) {
   return (
     <section
-      className="game-over-panel"
+      className={
+        isVictory ? 'game-over-panel victory-panel' : 'game-over-panel'
+      }
       role="dialog"
       aria-modal="true"
       aria-labelledby="game-over-title"
+      data-result={isVictory ? 'victory' : 'defeat'}
     >
-      <h1 id="game-over-title">Game Over</h1>
+      <h1 id="game-over-title">{isVictory ? 'Vitória!' : 'Game Over'}</h1>
       <dl>
         <div>
           <dt>Waves Sobrevividas</dt>

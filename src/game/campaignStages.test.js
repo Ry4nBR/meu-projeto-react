@@ -34,6 +34,8 @@ test.each([
     expect(stage.enemyTypes).toEqual(enemyTypes);
     expect(stage.bossType).toBe(bossType);
     expect(getCampaignStageEnemyTypes(id)).toEqual([...enemyTypes, bossType]);
+    expect(stage.waveStats.baseHp).toBeGreaterThan(0);
+    expect(stage.bossStats.hp).toBeGreaterThan(stage.waveStats.baseHp);
   },
 );
 
