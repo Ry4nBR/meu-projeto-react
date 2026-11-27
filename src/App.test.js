@@ -1,5 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import App from './App';
+import * as combatHooks from './hooks/usePartyCombat';
 
 let canvasContext;
 
@@ -104,6 +105,62 @@ test('shows the party size and initial capacity in the game HUD', () => {
 
   expect(screen.getByText('Fila: 5/7')).toBeInTheDocument();
   expect(screen.getByText(/Inimigos restantes:/)).toBeInTheDocument();
+});
+
+test('removes defeated followers from the active party roster', () => {
+  const scheduledFrames = new Map();
+  let nextFrameId = 0;
+  jest.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+    nextFrameId += 1;
+    scheduledFrames.set(nextFrameId, callback);
+    return nextFrameId;
+  });
+  jest.spyOn(window, 'cancelAnimationFrame').mockImplementation((id) => {
+    scheduledFrames.delete(id);
+  });
+
+  const actualUsePartyCombat = combatHooks.usePartyCombat;
+  jest.spyOn(combatHooks, 'usePartyCombat').mockImplementation((...args) => {
+    const combat = actualUsePartyCombat(...args);
+    return {
+      ...combat,
+      party: {
+        ...combat.party,
+        followers: combat.party.followers.filter(
+          ({ id }) => id !== 'follower-0',
+        ),
+      },
+    };
+  });
+
+  render(<App />);
+  const advanceFrame = (timestamp) => {
+    const frames = [...scheduledFrames.entries()];
+    act(() => {
+      frames.forEach(([id, callback]) => {
+        scheduledFrames.delete(id);
+        callback(timestamp);
+      });
+    });
+  };
+  advanceFrame(0);
+  advanceFrame(50);
+
+  expect(screen.getByText('Fila: 4/7')).toBeInTheDocument();
+});
+
+test('ends the game when the leader dies without removing surviving followers', () => {
+  const actualUsePartyCombat = combatHooks.usePartyCombat;
+  jest.spyOn(combatHooks, 'usePartyCombat').mockImplementationOnce((...args) => ({
+    ...actualUsePartyCombat(...args),
+    leaderDead: true,
+    isGameOver: false,
+  }));
+
+  render(<App />);
+
+  expect(screen.getByRole('dialog')).toHaveTextContent('Game Over');
+  expect(screen.getByText('Fila: 5/7')).toBeInTheDocument();
 });
 
 test('opens the slot upgrade shop and disables purchases without enough coins', () => {

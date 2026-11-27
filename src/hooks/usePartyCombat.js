@@ -764,11 +764,7 @@ export function usePartyCombat(
         }),
       }))
       .filter((skeleton) => skeleton.hp > 0),
-    isGameOver:
-      health.leader.hp <= 0 &&
-      party.followers.filter(
-        (f) => (health.followers[f.id]?.hp ?? DEFAULT_FOLLOWER_HEALTH) > 0,
-      ).length === 0,
+    isGameOver: health.leader.hp <= 0,
   };
 }
 

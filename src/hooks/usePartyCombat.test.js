@@ -162,38 +162,25 @@ test('keeps a damaged follower in the party while its health remains above zero'
   expect(combat.party.followers[0].hitRemaining).toBeGreaterThan(0);
 });
 
-test('removes a defeated follower and marks the game over when the leader dies with no survivors', () => {
+test('ends the run immediately when the leader dies with surviving followers', () => {
   const party = {
     leader: { x: 100, y: 100 },
     followers: [{ id: 'follower-0', x: 200, y: 200 }],
     direction: { x: 1, y: 0 },
   };
-  const { rerender } = render(
+  render(
     <CombatHarness
       party={party}
-      enemies={[{ id: 'enemy-1', x: 200, y: 200, atk: 125, radius: 10 }]}
+      enemies={[{ id: 'enemy-1', x: 100, y: 100, atk: 350, radius: 10 }]}
     />,
   );
 
   advanceTo(0);
   advanceTo(500);
 
-  let combat = JSON.parse(screen.getByLabelText('combat').textContent);
-  expect(combat.party.followers).toHaveLength(0);
-  expect(combat.isGameOver).toBe(false);
-
-  rerender(
-    <CombatHarness
-      party={party}
-      enemies={[
-        { id: 'enemy-1', x: 200, y: 200, atk: 125, radius: 10 },
-        { id: 'enemy-2', x: 100, y: 100, atk: 350, radius: 10 },
-      ]}
-    />,
-  );
-
-  advanceTo(1000);
-  combat = JSON.parse(screen.getByLabelText('combat').textContent);
+  const combat = JSON.parse(screen.getByLabelText('combat').textContent);
+  expect(combat.party.followers).toHaveLength(1);
+  expect(combat.leaderDead).toBe(true);
   expect(combat.isGameOver).toBe(true);
 });
 

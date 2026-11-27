@@ -145,26 +145,22 @@ function GameSession({ onRestart, assets, assetErrors }) {
       survivingFollowerIds.some((id, index) => id !== followerIds[index])
     ) {
       setFollowerIds(survivingFollowerIds);
-    }
-
-    if (combat.leaderDead && survivingFollowerIds.length > 0) {
-      // Leader died but followers survive — promote next in line
-      const promoted = survivingFollowerIds[0];
-      const promotedClass = classById[promoted];
-      if (promotedClass) {
-        setFollowerIds(survivingFollowerIds.slice(1));
+      const removedIds = followerIds.filter(
+        (id) => !survivingFollowerIds.includes(id),
+      );
+      if (removedIds.length > 0) {
         setClassById((current) => {
           const next = { ...current };
-          delete next[promoted];
+          removedIds.forEach((id) => delete next[id]);
           return next;
         });
       }
     }
 
-    if (combat.isGameOver) {
+    if (combat.leaderDead || combat.isGameOver) {
       setIsGameOver(true);
     }
-  }, [combat, followerIds, party.leader, classById]);
+  }, [combat, followerIds, party.leader]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
