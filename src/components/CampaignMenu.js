@@ -37,10 +37,15 @@ function getUnlockRequirement(stageId, progress) {
     : 'Requer 3 vitórias completas no Médio';
 }
 
-export function MainMenu({ onPlay }) {
+export function MainMenu({ onPlay, storageError }) {
   return (
     <main className="App campaign-app">
       <section className="main-menu-panel" aria-labelledby="campaign-title">
+        {storageError && (
+          <p className="campaign-storage-error" role="alert">
+            {storageError}
+          </p>
+        )}
         <p className="campaign-eyebrow">Uma campanha de fantasia arcade</p>
         <h1 id="campaign-title">A Jornada dos Heróis</h1>
         <p className="campaign-intro">
@@ -59,6 +64,7 @@ export function StageSelectionScreen({
   progress = INITIAL_CAMPAIGN_MENU_PROGRESS,
   onSelectStage,
   onBack,
+  storageError,
 }) {
   return (
     <main className="App campaign-app">
@@ -74,6 +80,11 @@ export function StageSelectionScreen({
             </p>
           )}
         </header>
+        {storageError && (
+          <p className="campaign-storage-error" role="alert">
+            {storageError}
+          </p>
+        )}
         <div className="stage-card-grid">
           {CAMPAIGN_STAGES.map((stage) => {
             const stageProgress = getStageProgress(stage.id, progress);

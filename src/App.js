@@ -16,13 +16,14 @@ import ClassGuideModal from './components/ClassGuideModal';
 import { hasCanvasBoundaryCollision } from './game/boundaries';
 import { loadGameAssets } from './game/assets';
 import {
-  INITIAL_CAMPAIGN_MENU_PROGRESS,
   MainMenu,
   StageSelectionScreen,
 } from './components/CampaignMenu';
 import {
+  loadCampaignProgress,
   recordCampaignVictory,
   recordCampaignWaveCompletion,
+  saveCampaignProgress,
 } from './game/campaignProgress';
 
 const GameHud = memo(function GameHud({
@@ -98,6 +99,7 @@ function GameSession({
   onReturnToSelection,
   onWaveCompleted,
   onVictory,
+  campaignStorageError,
   assets,
   assetErrors,
 }) {
@@ -362,6 +364,11 @@ function GameSession({
           desenhos de reserva. {assetErrors.join(' ')}
         </p>
       )}
+      {campaignStorageError && (
+        <p className="campaign-storage-error" role="alert">
+          {campaignStorageError}
+        </p>
+      )}
 
       <PartyInspector
         leader={combat.party.leader}
@@ -449,9 +456,12 @@ function App() {
   const [screen, setScreen] = useState('main-menu');
   const [selectedStageId, setSelectedStageId] = useState('easy');
   const [gameRun, setGameRun] = useState(0);
-  const [campaignProgress, setCampaignProgress] = useState(
-    INITIAL_CAMPAIGN_MENU_PROGRESS,
+  const [campaignStorageState, setCampaignStorageState] = useState(
+    () => loadCampaignProgress(),
   );
+  const campaignProgress = campaignStorageState.progress;
+  const campaignStorageError = campaignStorageState.error;
+  const previousCampaignProgress = useRef(campaignProgress);
   const loadedAssetsByStage = useRef({});
   const [gameAssetState, setGameAssetState] = useState({
     stageId: null,
@@ -460,15 +470,47 @@ function App() {
     errors: [],
   });
   const handleWaveCompleted = useCallback((stageId, wave) => {
-    setCampaignProgress((currentProgress) =>
-      recordCampaignWaveCompletion(currentProgress, stageId, wave),
-    );
+    setCampaignStorageState((currentState) => {
+      const progress = recordCampaignWaveCompletion(
+        currentState.progress,
+        stageId,
+        wave,
+      );
+      return progress === currentState.progress
+        ? currentState
+        : { ...currentState, progress };
+    });
   }, []);
   const handleVictory = useCallback((stageId, completedWaves) => {
-    setCampaignProgress((currentProgress) =>
-      recordCampaignVictory(currentProgress, stageId, completedWaves),
-    );
+    setCampaignStorageState((currentState) => ({
+      ...currentState,
+      progress: recordCampaignVictory(
+        currentState.progress,
+        stageId,
+        completedWaves,
+      ),
+    }));
   }, []);
+
+  useEffect(() => {
+    if (previousCampaignProgress.current === campaignProgress) {
+      return;
+    }
+
+    previousCampaignProgress.current = campaignProgress;
+    try {
+      saveCampaignProgress(campaignProgress);
+      setCampaignStorageState((currentState) => ({
+        ...currentState,
+        error: null,
+      }));
+    } catch (error) {
+      setCampaignStorageState((currentState) => ({
+        ...currentState,
+        error: `Não foi possível salvar o progresso da campanha: ${error.message}`,
+      }));
+    }
+  }, [campaignProgress]);
 
   useEffect(() => {
     if (screen !== 'game') {
@@ -521,13 +563,19 @@ function App() {
   }, [screen, selectedStageId]);
 
   if (screen === 'main-menu') {
-    return <MainMenu onPlay={() => setScreen('stage-selection')} />;
+    return (
+      <MainMenu
+        storageError={campaignStorageError}
+        onPlay={() => setScreen('stage-selection')}
+      />
+    );
   }
 
   if (screen === 'stage-selection') {
     return (
       <StageSelectionScreen
         progress={campaignProgress}
+        storageError={campaignStorageError}
         onSelectStage={(stageId) => {
           setSelectedStageId(stageId);
           setGameRun((currentRun) => currentRun + 1);
@@ -555,6 +603,7 @@ function App() {
       stageId={selectedStageId}
       onWaveCompleted={handleWaveCompleted}
       onVictory={handleVictory}
+      campaignStorageError={campaignStorageError}
       assets={gameAssetState.assets}
       assetErrors={gameAssetState.errors}
       onRestart={() => setGameRun((currentRun) => currentRun + 1)}

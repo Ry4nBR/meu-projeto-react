@@ -1,8 +1,18 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import App from './App';
 import * as combatHooks from './hooks/usePartyCombat';
 import * as gameAssets from './game/assets';
 import * as waveHooks from './hooks/useWaveManager';
+import {
+  CAMPAIGN_PROGRESS_STORAGE_KEY,
+  createInitialCampaignProgress,
+} from './game/campaignProgress';
 
 let canvasContext;
 
@@ -38,6 +48,7 @@ beforeEach(() => {
 
 afterEach(() => {
   jest.restoreAllMocks();
+  window.localStorage.clear();
 });
 
 async function renderEasyGame() {
@@ -45,7 +56,7 @@ async function renderEasyGame() {
     assets: {},
     errors: [],
   });
-  render(<App />);
+  const app = render(<App />);
   fireEvent.click(screen.getByRole('button', { name: 'Jogar campanha' }));
   fireEvent.click(
     screen.getByRole('button', {
@@ -56,6 +67,7 @@ async function renderEasyGame() {
     await Promise.resolve();
   });
   await screen.findByLabelText('Área do jogo');
+  return app;
 }
 
 test('shows the main menu and lets the player open phase selection', () => {
@@ -74,7 +86,7 @@ test('records a valid campaign victory only once and unlocks medium', async () =
     completedWaves: 3,
   });
 
-  await renderEasyGame();
+  const app = await renderEasyGame();
   expect(
     await screen.findByRole('heading', { name: 'Vitória!' }),
   ).toBeInTheDocument();
@@ -89,6 +101,43 @@ test('records a valid campaign victory only once and unlocks medium', async () =
       name: 'Selecionar fase Médio — Floresta',
     }),
   ).toBeEnabled();
+  await waitFor(() => {
+    const stored = JSON.parse(
+      window.localStorage.getItem(CAMPAIGN_PROGRESS_STORAGE_KEY),
+    );
+    expect(stored.progress.wins.easy).toBe(1);
+    expect(stored.progress.unlockedStageIds).toEqual(['easy', 'medium']);
+  });
+
+  app.unmount();
+  render(<App />);
+  fireEvent.click(screen.getByRole('button', { name: 'Jogar campanha' }));
+  expect(
+    screen.getByRole('button', {
+      name: 'Selecionar fase Médio — Floresta',
+    }),
+  ).toBeEnabled();
+});
+
+test('does not unlock phases from corrupt saved data and reports the reset', () => {
+  const invalidProgress = {
+    ...createInitialCampaignProgress(),
+    unlockedStageIds: ['easy', 'medium'],
+  };
+  window.localStorage.setItem(
+    CAMPAIGN_PROGRESS_STORAGE_KEY,
+    JSON.stringify({ version: 1, progress: invalidProgress }),
+  );
+  render(<App />);
+
+  fireEvent.click(screen.getByRole('button', { name: 'Jogar campanha' }));
+
+  expect(screen.getByRole('alert')).toHaveTextContent('dados inválidos');
+  expect(
+    screen.getByRole('button', {
+      name: 'Selecionar fase Médio — Floresta',
+    }),
+  ).toBeDisabled();
 });
 
 test('does not count a boss kill if the party is defeated in the same update', async () => {

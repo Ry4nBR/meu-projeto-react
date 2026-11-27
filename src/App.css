@@ -534,6 +534,27 @@ body {
   font-weight: 700;
 }
 
+.campaign-storage-error {
+  width: min(760px, 100%);
+  margin: 0 auto 16px;
+  padding: 9px 12px;
+  border: 1px solid #e74c3c;
+  border-radius: 6px;
+  background: rgba(14, 17, 24, 0.96);
+  color: #ffb4ad;
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.App > .campaign-storage-error {
+  position: absolute;
+  right: 16px;
+  bottom: 8px;
+  left: 16px;
+  z-index: 20;
+}
+
 .stage-card-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

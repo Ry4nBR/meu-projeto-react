@@ -96,6 +96,8 @@ Cada dificuldade possui três ondas finitas. Uma nova onda só começa após eli
 
 Uma vitória na Fácil libera a Média; três vitórias completas na Média liberam a Difícil; três vitórias completas na Difícil concluem a campanha. O progresso das ondas fáceis e as vitórias são atualizados separadamente do estado temporário da partida.
 
+O progresso é salvo em `localStorage` com versão e validação dos contadores, desbloqueios e conclusão. Dados ausentes iniciam a campanha do zero; dados corrompidos ou inconsistentes não desbloqueiam fases e exibem um aviso ao jogador.
+
 Cada integrante recarrega suas habilidades de classe individualmente, inclusive quando há mais de um herói da mesma classe na fila.
 
 A derrota do líder encerra a partida imediatamente; os seguidores restantes não são promovidos.
