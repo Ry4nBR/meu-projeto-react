@@ -12,6 +12,8 @@ import * as waveHooks from './hooks/useWaveManager';
 import {
   CAMPAIGN_PROGRESS_STORAGE_KEY,
   createInitialCampaignProgress,
+  recordCampaignVictory,
+  saveCampaignProgress,
 } from './game/campaignProgress';
 
 let canvasContext;
@@ -138,6 +140,54 @@ test('does not unlock phases from corrupt saved data and reports the reset', () 
       name: 'Selecionar fase Médio — Floresta',
     }),
   ).toBeDisabled();
+});
+
+test('records the final hard victory and shows the completed campaign', async () => {
+  let savedProgress = recordCampaignVictory(
+    createInitialCampaignProgress(),
+    'easy',
+    3,
+  );
+  for (let win = 0; win < 3; win += 1) {
+    savedProgress = recordCampaignVictory(savedProgress, 'medium', 3);
+  }
+  for (let win = 0; win < 2; win += 1) {
+    savedProgress = recordCampaignVictory(savedProgress, 'hard', 3);
+  }
+  saveCampaignProgress(savedProgress);
+  jest.spyOn(gameAssets, 'loadGameAssets').mockResolvedValue({
+    assets: {},
+    errors: [],
+  });
+  jest.spyOn(waveHooks, 'useWaveManager').mockReturnValue({
+    wave: 3,
+    phase: 'victory',
+    countdown: 0,
+    completedWaves: 3,
+  });
+
+  render(<App />);
+  fireEvent.click(screen.getByRole('button', { name: 'Jogar campanha' }));
+  fireEvent.click(
+    screen.getByRole('button', {
+      name: 'Selecionar fase Difícil — Castelo',
+    }),
+  );
+  await screen.findByRole('heading', { name: 'Vitória!' });
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Voltar à seleção de fases' }),
+  );
+
+  expect(
+    screen.getByText(/Campanha concluída!/),
+  ).toBeInTheDocument();
+  await waitFor(() => {
+    const stored = JSON.parse(
+      window.localStorage.getItem(CAMPAIGN_PROGRESS_STORAGE_KEY),
+    );
+    expect(stored.progress.wins.hard).toBe(3);
+    expect(stored.progress.campaignComplete).toBe(true);
+  });
 });
 
 test('does not count a boss kill if the party is defeated in the same update', async () => {
