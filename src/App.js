@@ -1,5 +1,5 @@
 import './App.css';
-import { useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { drawParty } from './game/renderParty';
 import { createWaveEnemies } from './game/waves';
 import { getSlotUpgradeCost, purchaseSlotUpgrade } from './game/shop';
@@ -15,6 +15,57 @@ import PartyInspector from './components/PartyInspector';
 import ClassGuideModal from './components/ClassGuideModal';
 import { hasCanvasBoundaryCollision } from './game/boundaries';
 import { loadGameAssets } from './game/assets';
+
+const GameHud = memo(function GameHud({
+  wave,
+  enemyCount,
+  wavePhase,
+  waveCountdown,
+  coins,
+  partySize,
+  maxPartySlots,
+  isPaused,
+  isGameOver,
+  onOpenGuide,
+  onTogglePause,
+  onOpenShop,
+}) {
+  return (
+    <section className="game-hud" aria-label="Status do jogo">
+      <span>Wave: {wave}</span>
+      <span>Inimigos restantes: {enemyCount}</span>
+      <span>
+        Próxima onda:{' '}
+        {wavePhase === 'intermission'
+          ? `${waveCountdown}s`
+          : wavePhase === 'spawning'
+            ? 'preparando'
+            : 'após derrotar os inimigos'}
+      </span>
+      <span>Moedas: {coins}</span>
+      <span>
+        Fila: {partySize}/{maxPartySlots}
+      </span>
+      <button type="button" onClick={onOpenGuide}>
+        Guia
+      </button>
+      <button
+        type="button"
+        aria-pressed={isPaused}
+        onClick={onTogglePause}
+      >
+        {isPaused ? 'Continuar' : 'Pausar'}
+      </button>
+      <button
+        type="button"
+        disabled={isPaused || isGameOver}
+        onClick={onOpenShop}
+      >
+        Loja
+      </button>
+    </section>
+  );
+});
 
 function GameSession({ onRestart, assets, assetErrors }) {
   const canvasRef = useRef(null);
@@ -93,6 +144,14 @@ function GameSession({ onRestart, assets, assetErrors }) {
     waveInfo.wave,
   );
   const slotUpgradeCost = getSlotUpgradeCost(slotUpgradeCount);
+  const openGuide = useCallback(() => setIsGuideOpen(true), []);
+  const closeGuide = useCallback(() => setIsGuideOpen(false), []);
+  const togglePause = useCallback(
+    () => setIsPaused((paused) => !paused),
+    [],
+  );
+  const openShop = useCallback(() => setIsShopOpen(true), []);
+  const { coins, spendCoins } = combat;
 
   useEffect(() => {
     if (isGameOver) {
@@ -112,20 +171,20 @@ function GameSession({ onRestart, assets, assetErrors }) {
     return () => window.removeEventListener('keydown', handlePauseKeyDown);
   }, [isGameOver]);
 
-  const handleSlotUpgrade = () => {
+  const handleSlotUpgrade = useCallback(() => {
     const purchase = purchaseSlotUpgrade({
-      coins: combat.coins,
+      coins,
       maxPartySlots,
       upgradeCount: slotUpgradeCount,
     });
 
-    if (!purchase.purchased || !combat.spendCoins(purchase.cost)) {
+    if (!purchase.purchased || !spendCoins(purchase.cost)) {
       return;
     }
 
     setMaxPartySlots(purchase.maxPartySlots);
     setSlotUpgradeCount(purchase.upgradeCount);
-  };
+  }, [coins, spendCoins, maxPartySlots, slotUpgradeCount]);
 
   useEffect(() => {
     if (
@@ -191,42 +250,20 @@ function GameSession({ onRestart, assets, assetErrors }) {
 
   return (
     <main className="App">
-      <section className="game-hud" aria-label="Status do jogo">
-        <span>Wave: {waveInfo.wave}</span>
-        <span>Inimigos restantes: {combat.enemies.length}</span>
-        <span>
-          Próxima onda:{' '}
-          {waveInfo.phase === 'intermission'
-            ? `${waveInfo.countdown}s`
-            : waveInfo.phase === 'spawning'
-              ? 'preparando'
-              : 'após derrotar os inimigos'}
-        </span>
-        <span>Moedas: {combat.coins}</span>
-        <span>
-          Fila: {combat.party.followers.length + 1}/{maxPartySlots}
-        </span>
-        <button
-          type="button"
-          onClick={() => setIsGuideOpen(true)}
-        >
-          Guia
-        </button>
-        <button
-          type="button"
-          aria-pressed={isPaused}
-          onClick={() => setIsPaused((paused) => !paused)}
-        >
-          {isPaused ? 'Continuar' : 'Pausar'}
-        </button>
-        <button
-          type="button"
-          disabled={isPaused || isGameOver}
-          onClick={() => setIsShopOpen(true)}
-        >
-          Loja
-        </button>
-      </section>
+      <GameHud
+        wave={waveInfo.wave}
+        enemyCount={combat.enemies.length}
+        wavePhase={waveInfo.phase}
+        waveCountdown={waveInfo.countdown}
+        coins={combat.coins}
+        partySize={combat.party.followers.length + 1}
+        maxPartySlots={maxPartySlots}
+        isPaused={isPaused}
+        isGameOver={isGameOver}
+        onOpenGuide={openGuide}
+        onTogglePause={togglePause}
+        onOpenShop={openShop}
+      />
 
       <canvas
         ref={canvasRef}
@@ -263,7 +300,7 @@ function GameSession({ onRestart, assets, assetErrors }) {
 
       <ClassGuideModal
         isOpen={isGuideOpen}
-        onClose={() => setIsGuideOpen(false)}
+        onClose={closeGuide}
       />
 
       {isPaused && !isGameOver && (

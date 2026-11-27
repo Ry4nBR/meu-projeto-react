@@ -1,4 +1,9 @@
-export function ClassGuideModal({ isOpen, onClose }) {
+import { memo } from 'react';
+
+export const ClassGuideModal = memo(function ClassGuideModal({
+  isOpen,
+  onClose,
+}) {
   if (!isOpen) {
     return null;
   }
@@ -45,6 +50,6 @@ export function ClassGuideModal({ isOpen, onClose }) {
       </button>
     </section>
   );
-}
+});
 
 export default ClassGuideModal;

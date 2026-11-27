@@ -472,37 +472,45 @@ export function usePartyCombat(
       }));
     });
 
-    const activeSkeletons = skeletonsRef.current.filter(
-      (skeleton) =>
-        (health.skeletons?.[skeleton.id]?.hp ?? skeleton.hp) > 0,
-    );
-    const skeletonParty = { ...party, skeletons: activeSkeletons };
-    const skeletonTurn = advanceSkeletons(
-      activeSkeletons,
-      livingEnemies,
-      deltaTime,
-    );
-    skeletonsRef.current = skeletonTurn.skeletons;
-    setSkeletons(skeletonTurn.skeletons);
-    skeletonTurn.hits.forEach(({ enemyId, skeletonId }) => {
-      const skeleton = skeletonTurn.skeletons.find(
-        ({ id }) => id === skeletonId,
+    let activeSkeletons = [];
+    if (skeletonsRef.current.length > 0) {
+      activeSkeletons = skeletonsRef.current.filter(
+        (skeleton) =>
+          (health.skeletons?.[skeleton.id]?.hp ?? skeleton.hp) > 0,
       );
-      if (skeleton) {
-        const enemy = enemies.find(({ id }) => id === enemyId);
-        if (enemy) {
-          emitParticles(enemy.x, enemy.y, '#d8c6ff');
-          emitFloatingText(enemy.x, enemy.y - 10, `-${skeleton.atk}`, '#d8c6ff');
-        }
-        setHealth((currentHealth) =>
-          applySkeletonDamage(
-            currentHealth,
-            enemy,
-            skeleton.atk,
-          ),
+      const skeletonTurn = advanceSkeletons(
+        activeSkeletons,
+        livingEnemies,
+        deltaTime,
+      );
+      skeletonsRef.current = skeletonTurn.skeletons;
+      setSkeletons(skeletonTurn.skeletons);
+      skeletonTurn.hits.forEach(({ enemyId, skeletonId }) => {
+        const skeleton = skeletonTurn.skeletons.find(
+          ({ id }) => id === skeletonId,
         );
-      }
-    });
+        if (skeleton) {
+          const enemy = enemies.find(({ id }) => id === enemyId);
+          if (enemy) {
+            emitParticles(enemy.x, enemy.y, '#d8c6ff');
+            emitFloatingText(
+              enemy.x,
+              enemy.y - 10,
+              `-${skeleton.atk}`,
+              '#d8c6ff',
+            );
+          }
+          setHealth((currentHealth) =>
+            applySkeletonDamage(
+              currentHealth,
+              enemy,
+              skeleton.atk,
+            ),
+          );
+        }
+      });
+    }
+    const skeletonParty = { ...party, skeletons: activeSkeletons };
 
     const canDamage = damageTimer.current >= DAMAGE_INTERVAL - 1e-9;
     const canAttack =

@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import PartyInspector from './PartyInspector';
+import PartyInspector, { arePartyInspectorPropsEqual } from './PartyInspector';
 
 test('renders party leader and followers with real-time health and slot counter', () => {
   const onUpgrade = jest.fn();
@@ -41,4 +41,34 @@ test('disables slot purchase when player has insufficient coins', () => {
   );
 
   expect(screen.getByRole('button', { name: '+1 Slot (50 moedas)' })).toBeDisabled();
+});
+
+test('compares only party data visible in the inspector', () => {
+  const onSlotUpgrade = jest.fn();
+  const previous = {
+    leader: { hp: 250, maxHp: 250, x: 100 },
+    followers: [
+      {
+        id: 'follower-1',
+        name: 'Druida',
+        classType: 'druid',
+        hp: 100,
+        maxHp: 100,
+        x: 100,
+      },
+    ],
+    onSlotUpgrade,
+  };
+  const positionsChanged = {
+    ...previous,
+    leader: { ...previous.leader, x: 200 },
+    followers: [{ ...previous.followers[0], x: 200 }],
+  };
+  const healthChanged = {
+    ...previous,
+    leader: { ...previous.leader, hp: 200 },
+  };
+
+  expect(arePartyInspectorPropsEqual(previous, positionsChanged)).toBe(true);
+  expect(arePartyInspectorPropsEqual(previous, healthChanged)).toBe(false);
 });

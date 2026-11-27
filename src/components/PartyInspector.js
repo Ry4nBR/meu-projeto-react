@@ -1,3 +1,7 @@
+import { memo } from 'react';
+
+const noop = () => {};
+
 export function getClassIcon(classType) {
   switch (classType) {
     case 'warrior':
@@ -17,13 +21,62 @@ export function getClassIcon(classType) {
   }
 }
 
-export function PartyInspector({
+function sameMemberHealth(previous, next) {
+  const previousHp = previous.hp ?? 100;
+  const nextHp = next.hp ?? 100;
+  const previousMaxHp = previous.maxHp ?? 100;
+  const nextMaxHp = next.maxHp ?? 100;
+  const previousPercent = Math.round((previousHp / previousMaxHp) * 100);
+  const nextPercent = Math.round((nextHp / nextMaxHp) * 100);
+
+  return (
+    Math.ceil(previousHp) === Math.ceil(nextHp) &&
+    previousMaxHp === nextMaxHp &&
+    previousPercent === nextPercent
+  );
+}
+
+export function arePartyInspectorPropsEqual(previous, next) {
+  const previousFollowers = previous.followers || [];
+  const nextFollowers = next.followers || [];
+  if (
+    previous.maxPartySlots !== next.maxPartySlots ||
+    previous.coins !== next.coins ||
+    previous.slotUpgradeCost !== next.slotUpgradeCost ||
+    previous.onSlotUpgrade !== next.onSlotUpgrade ||
+    previous.isPaused !== next.isPaused ||
+    previous.isGameOver !== next.isGameOver ||
+    Boolean(previous.leader) !== Boolean(next.leader) ||
+    previousFollowers.length !== nextFollowers.length
+  ) {
+    return false;
+  }
+
+  if (
+    previous.leader &&
+    !sameMemberHealth(previous.leader, next.leader)
+  ) {
+    return false;
+  }
+
+  return previousFollowers.every((follower, index) => {
+    const nextFollower = nextFollowers[index];
+    return (
+      follower.id === nextFollower.id &&
+      follower.name === nextFollower.name &&
+      follower.classType === nextFollower.classType &&
+      sameMemberHealth(follower, nextFollower)
+    );
+  });
+}
+
+export const PartyInspector = memo(function PartyInspector({
   leader,
   followers = [],
   maxPartySlots = 7,
   coins = 0,
   slotUpgradeCost = 50,
-  onSlotUpgrade = () => {},
+  onSlotUpgrade = noop,
   isPaused = false,
   isGameOver = false,
 }) {
@@ -56,7 +109,7 @@ export function PartyInspector({
                 <div
                   className="member-hp-fill"
                   style={{
-                    width: `${Math.max(0, Math.min(100, (leader.hp / leader.maxHp) * 100))}%`,
+                    width: `${Math.max(0, Math.min(100, Math.round((leader.hp / leader.maxHp) * 100)))}%`,
                   }}
                 />
               </div>
@@ -84,7 +137,7 @@ export function PartyInspector({
                   <div
                     className="member-hp-fill"
                     style={{
-                      width: `${Math.max(0, Math.min(100, (hp / maxHp) * 100))}%`,
+                      width: `${Math.max(0, Math.min(100, Math.round((hp / maxHp) * 100)))}%`,
                     }}
                   />
                 </div>
@@ -106,6 +159,6 @@ export function PartyInspector({
       </div>
     </aside>
   );
-}
+}, arePartyInspectorPropsEqual);
 
 export default PartyInspector;
